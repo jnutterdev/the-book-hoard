@@ -4,10 +4,10 @@ import { connection } from "next/server";
 import { getSyncQueue, type QueueItem } from "@/lib/sync/queue";
 import { ApprovalChoices, ConflictChoices, DiscardChoice, FailedChoices, StartSendingButton } from "./QueueActions";
 
-function BookTitle({ bookId, title }: { bookId: string | null; title: string }) {
-    if (!bookId) return <span className="font-bold">{title}</span>;
+function BookTitle({ href, title }: { href: string | null; title: string }) {
+    if (!href) return <span className="font-bold">{title}</span>;
     return (
-        <Link href={`/books/${bookId}`} className="font-bold hover:underline">
+        <Link href={href} className="font-bold hover:underline">
             {title}
         </Link>
     );
@@ -29,7 +29,7 @@ function ItemRow({ item, actions }: { item: QueueItem; actions?: ReactNode }) {
     return (
         <li className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0">
             <div className="min-w-0">
-                <BookTitle bookId={item.bookId} title={item.title} />
+                <BookTitle href={item.href} title={item.title} />
                 <p className="text-sm text-brand-soft">{item.change}</p>
                 {item.lastError ? (
                     <p className="text-xs text-status-dnf">
@@ -63,7 +63,7 @@ export async function SyncQueuePanel() {
                                 className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0"
                             >
                                 <div className="min-w-0">
-                                    <BookTitle bookId={conflict.bookId} title={conflict.title} />
+                                    <BookTitle href={conflict.href} title={conflict.title} />
                                     <p className="text-sm text-brand-soft">
                                         {conflict.field}: <span className="font-bold">mine</span> {conflict.mine} ·{" "}
                                         <span className="font-bold">Hardcover</span> {conflict.theirs}

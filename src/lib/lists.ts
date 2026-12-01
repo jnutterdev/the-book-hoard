@@ -1,8 +1,9 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db/client";
 import { listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
+import { isListOnHardcover } from "@/lib/list-membership";
 import { loadListBooks, type LibraryRow } from "@/lib/library-rows";
 import { sortRows } from "@/lib/library-sort";
 
@@ -28,12 +29,12 @@ function summarize(list: { id: string; name: string; description: string | null 
     };
 }
 
-/** Every list, the one you last added a book to first. Empty lists go last, by name. */
-export function listSummaries(): ListSummary[] {
+/** Every list (or every hidden one), the one you last added a book to first. Empty lists go last, by name. */
+export function listSummaries({ hidden = false }: { hidden?: boolean } = {}): ListSummary[] {
     return db
         .select({ id: lists.id, name: lists.name, description: lists.description })
         .from(lists)
-        .where(isNull(lists.deletedAt))
+        .where(and(isNull(lists.deletedAt), hidden ? isNotNull(lists.hiddenAt) : isNull(lists.hiddenAt)))
         .all()
         .map(summarize)
         .sort((a, b) => {
@@ -44,18 +45,58 @@ export function listSummaries(): ListSummary[] {
         });
 }
 
-export function findList(id: string) {
+export function hiddenListCount(): number {
     return db
-        .select({ id: lists.id, name: lists.name, description: lists.description })
+        .select({ id: lists.id })
+        .from(lists)
+        .where(and(isNull(lists.deletedAt), isNotNull(lists.hiddenAt)))
+        .all().length;
+}
+
+export interface ListDetail {
+    id: string;
+    name: string;
+    description: string | null;
+    ranked: boolean;
+    hidden: boolean;
+    /** Hardcover's Owned list: can't be renamed or hidden. */
+    isOwned: boolean;
+    /** On Hardcover (or queued to go there), so edits get sent. */
+    onHardcover: boolean;
+}
+
+/** One list, hidden or not, so a hidden list's page can still unhide it. */
+export function findList(id: string): ListDetail | undefined {
+    const list = db
+        .select({
+            id: lists.id,
+            name: lists.name,
+            description: lists.description,
+            ranked: lists.ranked,
+            hiddenAt: lists.hiddenAt,
+            slug: lists.slug,
+        })
         .from(lists)
         .where(and(eq(lists.id, id), isNull(lists.deletedAt)))
         .get();
+    if (!list) return undefined;
+    return {
+        id: list.id,
+        name: list.name,
+        description: list.description,
+        ranked: list.ranked,
+        hidden: list.hiddenAt !== null,
+        isOwned: list.slug === OWNED_LIST_SLUG,
+        onHardcover: isListOnHardcover(db, list.id),
+    };
 }
 
 export interface BulkListOption {
     id: string;
     name: string;
     memberIds: string[];
+    /** False for lists that live here only, so changes to them never go to Hardcover. */
+    onHardcover: boolean;
 }
 
 /**
@@ -66,10 +107,11 @@ export function bulkListOptions(bookIds: string[]): BulkListOption[] {
     const options = db
         .select({ id: lists.id, name: lists.name })
         .from(lists)
-        .where(and(isNull(lists.deletedAt), or(isNull(lists.slug), ne(lists.slug, OWNED_LIST_SLUG))))
+        .where(and(isNull(lists.deletedAt), isNull(lists.hiddenAt), or(isNull(lists.slug), ne(lists.slug, OWNED_LIST_SLUG))))
         .all()
         .sort((a, b) => a.name.localeCompare(b.name));
-    if (options.length === 0 || bookIds.length === 0) return options.map((list) => ({ ...list, memberIds: [] }));
+    const withRemote = options.map((list) => ({ ...list, onHardcover: isListOnHardcover(db, list.id) }));
+    if (withRemote.length === 0 || bookIds.length === 0) return withRemote.map((list) => ({ ...list, memberIds: [] }));
 
     const members = new Map<string, string[]>();
     const rows = db
@@ -80,5 +122,5 @@ export function bulkListOptions(bookIds: string[]): BulkListOption[] {
     for (const row of rows) {
         members.set(row.listId, [...(members.get(row.listId) ?? []), row.bookId]);
     }
-    return options.map((list) => ({ ...list, memberIds: members.get(list.id) ?? [] }));
+    return withRemote.map((list) => ({ ...list, memberIds: members.get(list.id) ?? [] }));
 }

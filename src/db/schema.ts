@@ -133,10 +133,12 @@ export const lists = sqliteTable("lists", {
   description: text("description"),
   privacy: integer("privacy"),
   ranked: integer("ranked", { mode: "boolean" }).notNull().default(false),
+  /** Hidden here only ("deleting" a list). Never sent to Hardcover, and pulls leave it alone. */
+  hiddenAt: text("hidden_at"),
   ...timestamps,
 });
 
-/** `position` is a fractional index string, so a drag-reorder rewrites one row. */
+/** `position` is a zero-padded integer string ("000003"). Reordering renumbers the whole list. */
 export const listItems = sqliteTable(
   "list_items",
   {

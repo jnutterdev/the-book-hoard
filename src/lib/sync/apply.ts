@@ -266,7 +266,10 @@ export function applyList(tx: Tx, remote: HcList): ListApplyResult {
 
     let listId = existingId;
     if (listId) {
-        tx.update(lists).set(values).where(eq(lists.id, listId)).run();
+        // A rename (or other edit) waiting to go up, or stuck in a conflict, keeps the local value.
+        const pending = pendingFields(tx, "list", listId);
+        const kept = Object.fromEntries(Object.entries(values).filter(([field]) => !pending.has(field)));
+        tx.update(lists).set(kept).where(eq(lists.id, listId)).run();
     } else {
         listId = crypto.randomUUID();
         tx.insert(lists).values({ id: listId, ...values }).run();

@@ -1,0 +1,1 @@
+ALTER TABLE `lists` ADD `hidden_at` text;

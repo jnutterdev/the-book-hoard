@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BookTable } from "@/components/library/BookTable";
 import { SortLinks } from "@/components/library/SortLinks";
+import { ListSettings } from "@/components/lists/ListSettings";
 import { loadListBooks } from "@/lib/library-rows";
 import { parseSort, sortRows } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
@@ -34,9 +35,25 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
                     {rows.length} {rows.length === 1 ? "book" : "books"}
                     {list.description ? ` · ${list.description}` : ""}
                 </p>
+                <div className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
+                    <span className="rounded-full bg-brand-line px-2.5 py-1 text-brand-soft">
+                        {list.onHardcover ? "On Hardcover" : "Here only"}
+                    </span>
+                    {list.ranked ? <span className="rounded-full bg-brand-line px-2.5 py-1 text-brand-soft">Ranked</span> : null}
+                    {list.hidden ? (
+                        <span className="rounded-full bg-status-paused/20 px-2.5 py-1 text-status-paused">Hidden</span>
+                    ) : null}
+                </div>
             </div>
+            <ListSettings list={list} />
             {rows.length === 0 ? (
-                <p className="text-brand-muted">Nothing on this list yet.</p>
+                <p className="text-brand-muted">
+                    Nothing on this list yet. Add books from the{" "}
+                    <Link href="/library" className="underline hover:text-brand-text">
+                        Library
+                    </Link>
+                    : select some, then pick this list in the toolbar.
+                </p>
             ) : (
                 <div className="flex flex-col gap-4">
                     <SortLinks path={`/lists/${list.id}`} params={{}} sort={sort} />

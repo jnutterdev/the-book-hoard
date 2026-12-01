@@ -8,6 +8,7 @@ import {
     externalIds,
     libraryEntries,
     listItems,
+    lists,
     syncConflicts,
     syncOutbox,
     syncSnapshots,
@@ -21,7 +22,9 @@ import {
     deleteListBook,
     insertListBook,
     insertUserBook,
+    updateList,
     updateUserBook,
+    type ListChanges,
     type UserBookChanges,
 } from "@/lib/hardcover/mutations";
 import { log } from "@/lib/log";
@@ -34,6 +37,21 @@ export const REMOTE_FIELD = {
     notes: "private_notes",
 } as const satisfies Record<string, keyof UserBookChanges>;
 export type PushableField = keyof typeof REMOTE_FIELD;
+
+/** List fields that go to Hardcover. Local and remote names match. */
+export const LIST_FIELDS = ["name", "description", "ranked"] as const satisfies readonly (keyof ListChanges)[];
+export type ListField = (typeof LIST_FIELDS)[number];
+
+export function isListField(field: string): field is ListField {
+    return (LIST_FIELDS as readonly string[]).includes(field);
+}
+
+/** Puts local and remote list values in the same shape so they can be compared. */
+export function normalizeListField(field: ListField, value: unknown): string | boolean | null {
+    if (field === "ranked") return value === true || value === 1 || value === "true";
+    if (value === null || value === undefined || value === "") return null;
+    return String(value);
+}
 
 /** Long writing waits for approval before it's sent. */
 export const LONG_TEXT_FIELDS = new Set<string>(["review", "notes"]);
@@ -128,6 +146,7 @@ function markSent(rowId: string): void {
 }
 
 function openConflict(
+    entityType: "library_entry" | "list",
     entityId: string,
     field: string,
     values: { local: unknown; remote: unknown; base: unknown },
@@ -137,7 +156,7 @@ function openConflict(
         .from(syncConflicts)
         .where(
             and(
-                eq(syncConflicts.entityType, "library_entry"),
+                eq(syncConflicts.entityType, entityType),
                 eq(syncConflicts.entityId, entityId),
                 eq(syncConflicts.field, field),
                 isNull(syncConflicts.resolvedAt),
@@ -155,7 +174,7 @@ function openConflict(
     }
     db.insert(syncConflicts)
         .values({
-            entityType: "library_entry",
+            entityType,
             entityId,
             field,
             localValue: values.local ?? null,
@@ -200,11 +219,49 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
             continue;
         }
         // Hardcover changed this field too (or we can't tell): let the person decide.
-        if (openConflict(entry.id, field, { local: mine, remote: theirs, base: base ?? null })) stats.conflicts++;
+        if (openConflict("library_entry", entry.id, field, { local: mine, remote: theirs, base: base ?? null })) stats.conflicts++;
     }
 
     if (Object.keys(changes).length > 0) {
         await updateUserBook(userBookId, changes);
+        stats.pushed++;
+    }
+    markSent(row.id);
+    return "sent";
+}
+
+/** A rename (or description or ranked change) on a list that's on Hardcover. */
+async function pushListUpdate(row: OutboxRow, stats: PushStats): Promise<Outcome> {
+    const list = db.select().from(lists).where(eq(lists.id, row.entityId)).get();
+    const fields = row.changedFields.filter(isListField);
+    if (!list || list.deletedAt || fields.length === 0) {
+        markSent(row.id);
+        return "sent";
+    }
+
+    const hcListId = externalIdOf("list", list.id);
+    const payload = snapshotPayload<HcList>("list", list.id);
+    if (hcListId === null || payload === null) throw new Error("This list isn't on Hardcover yet");
+
+    const changes: Record<string, unknown> = {};
+    const local = list as unknown as Record<string, unknown>;
+    const remote = payload as unknown as Record<string, unknown>;
+    for (const field of fields) {
+        const mine = normalizeListField(field, local[field]);
+        const theirs = normalizeListField(field, remote[field]);
+        const hasBase = row.baseValues !== null && field in row.baseValues;
+        const base = hasBase ? normalizeListField(field, row.baseValues?.[field]) : undefined;
+
+        if (mine === theirs) continue;
+        if (hasBase && theirs === base) {
+            changes[field] = mine;
+            continue;
+        }
+        if (openConflict("list", list.id, field, { local: mine, remote: theirs, base: base ?? null })) stats.conflicts++;
+    }
+
+    if (Object.keys(changes).length > 0) {
+        await updateList(hcListId, changes as ListChanges);
         stats.pushed++;
     }
     markSent(row.id);
@@ -354,6 +411,7 @@ export async function pushOutbox(): Promise<PushStats> {
                 outcome = await pushEntryCreate(row, stats, userId);
             }
             else if (row.entityType === "list_item") outcome = await pushListItem(row, stats);
+            else if (row.entityType === "list" && row.op === "update") outcome = await pushListUpdate(row, stats);
             else throw new Error(`Pushing ${row.op} for ${row.entityType} isn't supported yet`);
             if (outcome === "waiting") stats.awaitingApproval++;
         } catch (error) {

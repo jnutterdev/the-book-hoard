@@ -17,6 +17,8 @@ interface PlanSpec {
     /** The target state, for books already in it, e.g. `owned` or `on “Dragons”`. */
     state: string;
     past: string;
+    /** False when the target lives here only, so nothing goes to Hardcover. */
+    syncs: boolean;
     run: (bookIds: string[]) => Promise<BulkResult>;
 }
 
@@ -52,8 +54,8 @@ function ConfirmDialog({
     }, []);
 
     const unchanged = plan.selected - plan.changing.length;
-    const localOnly = plan.changing.filter((row) => row.localOnly).length;
-    const toHardcover = plan.changing.length - localOnly;
+    const localOnly = plan.syncs ? plan.changing.filter((row) => row.localOnly).length : 0;
+    const toHardcover = plan.syncs ? plan.changing.length - localOnly : 0;
 
     return (
         <dialog
@@ -82,6 +84,7 @@ function ConfirmDialog({
                             </p>
                         ) : null}
                         {localOnly > 0 ? <p>{books(localOnly)} kept here only won&rsquo;t go to Hardcover.</p> : null}
+                        {!plan.syncs ? <p>This list is here only, so nothing goes to Hardcover.</p> : null}
                     </>
                 )}
             </div>
@@ -142,6 +145,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                 past: "Marked",
                 target: "as owned",
                 state: "owned",
+                syncs: true,
                 run: (ids) => bulkSetOwned(ids, true),
             },
         },
@@ -153,6 +157,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                 past: "Marked",
                 target: "as not owned",
                 state: "not owned",
+                syncs: true,
                 run: (ids) => bulkSetOwned(ids, false),
             },
         },
@@ -167,6 +172,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                       past: "Added",
                       target: `to “${list.name}”`,
                       state: `on “${list.name}”`,
+                      syncs: list.onHardcover,
                       run: (ids) => bulkSetOnList(ids, list.id, true),
                   },
               },
@@ -178,6 +184,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                       past: "Removed",
                       target: `from “${list.name}”`,
                       state: `off “${list.name}”`,
+                      syncs: list.onHardcover,
                       run: (ids) => bulkSetOnList(ids, list.id, false),
                   },
               },

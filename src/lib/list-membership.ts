@@ -2,9 +2,9 @@ import "server-only";
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { appMeta, books, libraryEntries, listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
+import { appMeta, books, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
 import { log } from "@/lib/log";
-import { enqueue, type Tx } from "@/lib/outbox";
+import { enqueue, pendingFor, type Tx } from "@/lib/outbox";
 
 function nextPosition(tx: Tx, listId: string): string {
     const last = tx
@@ -15,6 +15,20 @@ function nextPosition(tx: Tx, listId: string): string {
         .get();
     const next = last ? Number.parseInt(last.position, 10) + 1 : 0;
     return String(Number.isFinite(next) ? next : 0).padStart(6, "0");
+}
+
+/**
+ * True when the list is on Hardcover, or queued to go there. Lists made here
+ * stay local until they're sent, so their books have nothing to push.
+ */
+export function isListOnHardcover(tx: Tx | typeof db, listId: string): boolean {
+    const linked = tx
+        .select({ id: externalIds.id })
+        .from(externalIds)
+        .where(and(eq(externalIds.source, "hardcover"), eq(externalIds.entityType, "list"), eq(externalIds.entityId, listId)))
+        .get();
+    if (linked) return true;
+    return pendingFor(tx, "list", listId).some((row) => row.op === "create");
 }
 
 /**
@@ -35,8 +49,10 @@ export function setListMembership(
         .orderBy(desc(listItems.updatedAt))
         .all();
     const active = existing.find((item) => item.deletedAt === null);
-    // Books kept here only never go to Hardcover, so there's nothing to queue.
-    const localOnly = tx.select({ localOnly: books.localOnly }).from(books).where(eq(books.id, bookId)).get()?.localOnly ?? false;
+    // Books kept here only, and lists that aren't on Hardcover, have nothing to queue.
+    const localOnly =
+        (tx.select({ localOnly: books.localOnly }).from(books).where(eq(books.id, bookId)).get()?.localOnly ?? false) ||
+        !isListOnHardcover(tx, listId);
     const queue = (itemId: string, op: "create" | "delete") => {
         if (!localOnly) enqueue(tx, "list_item", itemId, op);
     };

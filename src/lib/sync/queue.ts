@@ -12,13 +12,15 @@ import {
     type ConflictResolution,
     type ReadingStatus,
 } from "@/db/schema";
-import type { HcUserBook } from "@/lib/hardcover/library";
+import type { HcList, HcUserBook } from "@/lib/hardcover/library";
 import { enqueue } from "@/lib/outbox";
 import { STATUS_INFO } from "@/lib/reading-status";
 import {
+    isListField,
     isPushEnabled,
     LONG_TEXT_FIELDS,
     normalize,
+    normalizeListField,
     REMOTE_FIELD,
     remoteValue,
     snapshotPayload,
@@ -27,7 +29,8 @@ import {
 
 export interface QueueItem {
     id: string;
-    bookId: string | null;
+    /** The book's or list's page. */
+    href: string | null;
     title: string;
     change: string;
     attempts: number;
@@ -36,7 +39,7 @@ export interface QueueItem {
 
 export interface ConflictItem {
     id: string;
-    bookId: string | null;
+    href: string | null;
     title: string;
     field: string;
     mine: string;
@@ -57,6 +60,9 @@ const FIELD_LABEL: Record<string, string> = {
     review: "Review",
     notes: "Private notes",
     owned: "I own a copy",
+    name: "List name",
+    description: "List description",
+    ranked: "Ranked",
 };
 
 const TEXT_PREVIEW_CHARS = 80;
@@ -72,7 +78,7 @@ export function describeValue(field: string, value: unknown): string {
     }
     if (field === "status") return STATUS_INFO[Number(value) as ReadingStatus]?.label ?? `Status ${String(value)}`;
     if (field === "rating") return `${Number(value)} ★`;
-    if (field === "owned") return value ? "Yes" : "No";
+    if (field === "owned" || field === "ranked") return value ? "Yes" : "No";
     const text = String(value);
     return text.length > TEXT_PREVIEW_CHARS ? `${text.slice(0, TEXT_PREVIEW_CHARS)}…` : text;
 }
@@ -117,17 +123,11 @@ export function getSyncQueue(): SyncQueue {
         .where(and(isNull(syncConflicts.resolvedAt), isNull(syncConflicts.deletedAt)))
         .orderBy(asc(syncConflicts.createdAt))
         .all();
-    const conflictEntries = conflictRows.length
-        ? db
-              .select()
-              .from(libraryEntries)
-              .where(
-                  inArray(
-                      libraryEntries.id,
-                      conflictRows.map((conflict) => conflict.entityId),
-                  ),
-              )
-              .all()
+    const entryConflictIds = conflictRows
+        .filter((conflict) => conflict.entityType === "library_entry")
+        .map((conflict) => conflict.entityId);
+    const conflictEntries = entryConflictIds.length
+        ? db.select().from(libraryEntries).where(inArray(libraryEntries.id, entryConflictIds)).all()
         : [];
     for (const entry of conflictEntries) entries.set(entry.id, entry);
 
@@ -139,7 +139,8 @@ export function getSyncQueue(): SyncQueue {
             (book) => [book.id, book.title],
         ),
     );
-    const listNames = new Map(db.select({ id: lists.id, name: lists.name }).from(lists).all().map((list) => [list.id, list.name]));
+    const listRows = new Map(db.select().from(lists).all().map((list) => [list.id, list]));
+    const listNames = new Map([...listRows.values()].map((list) => [list.id, list.name]));
 
     const queue: SyncQueue = { pushEnabled: isPushEnabled(), waiting: [], needsApproval: [], failed: [], conflicts: [] };
 
@@ -150,6 +151,7 @@ export function getSyncQueue(): SyncQueue {
         if (localOnly && row.status === "pending") continue;
 
         let bookId: string | null = null;
+        let listId: string | null = null;
         let change: string;
         if (row.entityType === "library_entry") {
             const entry = entries.get(row.entityId);
@@ -160,14 +162,24 @@ export function getSyncQueue(): SyncQueue {
             bookId = item?.bookId ?? null;
             const listName = item ? (listNames.get(item.listId) ?? "a list") : "a list";
             change = row.op === "delete" ? `Remove from ${listName}` : `Add to ${listName}`;
+        } else if (row.entityType === "list" && row.op === "update") {
+            listId = row.entityId;
+            const list = listRows.get(row.entityId);
+            change = row.changedFields
+                .map((field) => `${FIELD_LABEL[field] ?? field} → ${describeValue(field, list ? (list as Record<string, unknown>)[field] : null)}`)
+                .join(", ");
         } else {
             change = `${row.op} ${row.entityType}`;
         }
 
         const queueItem: QueueItem = {
             id: row.id,
-            bookId,
-            title: bookId ? (titles.get(bookId) ?? "Unknown book") : "Unknown book",
+            href: bookId ? `/books/${bookId}` : listId ? `/lists/${listId}` : null,
+            title: bookId
+                ? (titles.get(bookId) ?? "Unknown book")
+                : listId
+                  ? (listNames.get(listId) ?? "Unknown list")
+                  : "Unknown book",
             change,
             attempts: row.attempts,
             lastError: row.lastError,
@@ -179,11 +191,22 @@ export function getSyncQueue(): SyncQueue {
     }
 
     for (const conflict of conflictRows) {
+        if (conflict.entityType === "list") {
+            queue.conflicts.push({
+                id: conflict.id,
+                href: `/lists/${conflict.entityId}`,
+                title: listNames.get(conflict.entityId) ?? "Unknown list",
+                field: FIELD_LABEL[conflict.field] ?? conflict.field,
+                mine: describeValue(conflict.field, conflict.localValue),
+                theirs: describeValue(conflict.field, conflict.remoteValue),
+            });
+            continue;
+        }
         const entry = entries.get(conflict.entityId);
         const bookId = entry?.bookId ?? null;
         queue.conflicts.push({
             id: conflict.id,
-            bookId,
+            href: bookId ? `/books/${bookId}` : null,
             title: bookId ? (titles.get(bookId) ?? "Unknown book") : "Unknown book",
             field: FIELD_LABEL[conflict.field] ?? conflict.field,
             mine: describeValue(conflict.field, conflict.localValue),
@@ -215,6 +238,12 @@ function localFromRemote(field: PushableField, value: unknown): unknown {
     return normalized;
 }
 
+/** A local list column's value from Hardcover's copy. Name can't be empty locally. */
+function listFieldFromRemote(field: "name" | "description" | "ranked", value: unknown): unknown {
+    const normalized = normalizeListField(field, value);
+    return field === "name" && normalized === null ? undefined : normalized;
+}
+
 /**
  * Drops an unsent change and puts the record back the way Hardcover has it,
  * so the app and Hardcover agree again.
@@ -238,6 +267,19 @@ export function discardOutboxRow(id: string): void {
                 }
             }
         }
+        if (row.entityType === "list" && row.op === "update") {
+            const payload = snapshotPayload<HcList>("list", row.entityId);
+            if (payload) {
+                const remote = payload as unknown as Record<string, unknown>;
+                const values: Record<string, unknown> = {};
+                for (const field of row.changedFields) {
+                    if (!isListField(field)) continue;
+                    const value = listFieldFromRemote(field, remote[field]);
+                    if (value !== undefined) values[field] = value;
+                }
+                if (Object.keys(values).length > 0) tx.update(lists).set(values).where(eq(lists.id, row.entityId)).run();
+            }
+        }
         if (row.entityType === "list_item") {
             const deletedAt = row.op === "create" ? new Date().toISOString() : null;
             tx.update(listItems).set({ deletedAt }).where(eq(listItems.id, row.entityId)).run();
@@ -252,6 +294,19 @@ export function resolveConflictRow(id: string, resolution: ConflictResolution): 
         const conflict = tx.select().from(syncConflicts).where(eq(syncConflicts.id, id)).get();
         if (!conflict || conflict.resolvedAt || conflict.deletedAt) return;
         const field = conflict.field;
+        if (conflict.entityType === "list" && isListField(field)) {
+            if (resolution === "local") {
+                enqueue(tx, "list", conflict.entityId, "update", [field], { [field]: conflict.remoteValue });
+            } else {
+                const value = listFieldFromRemote(field, conflict.remoteValue);
+                if (value !== undefined) tx.update(lists).set({ [field]: value }).where(eq(lists.id, conflict.entityId)).run();
+            }
+            tx.update(syncConflicts)
+                .set({ resolvedAt: new Date().toISOString(), resolution })
+                .where(eq(syncConflicts.id, id))
+                .run();
+            return;
+        }
         if (conflict.entityType !== "library_entry" || !isPushable(field)) return;
 
         if (resolution === "local") {
