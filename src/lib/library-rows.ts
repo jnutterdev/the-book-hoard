@@ -22,6 +22,8 @@ export interface LibraryRow {
     subtitle: string | null;
     authors: string[];
     coverUrl: string | null;
+    /** Kept here only: changes to it never go to Hardcover. */
+    localOnly: boolean;
 }
 
 /** Library entries (books with a reading status) matching `where`. */
@@ -40,6 +42,7 @@ export function loadEntries(where: SQL | undefined): LibraryRow[] {
             subtitle: books.subtitle,
             authors: books.authors,
             coverUrl: books.coverUrl,
+            localOnly: books.localOnly,
         })
         .from(libraryEntries)
         .innerJoin(books, eq(books.id, libraryEntries.bookId))
@@ -64,6 +67,7 @@ export function loadListBooks(listId: string): LibraryRow[] {
             subtitle: books.subtitle,
             authors: books.authors,
             coverUrl: books.coverUrl,
+            localOnly: books.localOnly,
         })
         .from(listItems)
         .innerJoin(books, eq(books.id, listItems.bookId))
@@ -84,6 +88,7 @@ export function loadListBooks(listId: string): LibraryRow[] {
             subtitle: row.subtitle,
             authors: row.authors,
             coverUrl: row.coverUrl,
+            localOnly: row.localOnly,
         }));
 }
 

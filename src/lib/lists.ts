@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db/client";
-import { lists } from "@/db/schema";
+import { listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
 import { loadListBooks, type LibraryRow } from "@/lib/library-rows";
 import { sortRows } from "@/lib/library-sort";
 
@@ -50,4 +50,35 @@ export function findList(id: string) {
         .from(lists)
         .where(and(eq(lists.id, id), isNull(lists.deletedAt)))
         .get();
+}
+
+export interface BulkListOption {
+    id: string;
+    name: string;
+    memberIds: string[];
+}
+
+/**
+ * Lists the Library's bulk toolbar can add to or remove from (every list but
+ * Owned, which has its own buttons), with which of `bookIds` each one holds.
+ */
+export function bulkListOptions(bookIds: string[]): BulkListOption[] {
+    const options = db
+        .select({ id: lists.id, name: lists.name })
+        .from(lists)
+        .where(and(isNull(lists.deletedAt), or(isNull(lists.slug), ne(lists.slug, OWNED_LIST_SLUG))))
+        .all()
+        .sort((a, b) => a.name.localeCompare(b.name));
+    if (options.length === 0 || bookIds.length === 0) return options.map((list) => ({ ...list, memberIds: [] }));
+
+    const members = new Map<string, string[]>();
+    const rows = db
+        .select({ listId: listItems.listId, bookId: listItems.bookId })
+        .from(listItems)
+        .where(and(isNull(listItems.deletedAt), inArray(listItems.bookId, bookIds)))
+        .all();
+    for (const row of rows) {
+        members.set(row.listId, [...(members.get(row.listId) ?? []), row.bookId]);
+    }
+    return options.map((list) => ({ ...list, memberIds: members.get(list.id) ?? [] }));
 }

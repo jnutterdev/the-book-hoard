@@ -40,7 +40,7 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
             ) : (
                 <div className="flex flex-col gap-4">
                     <SortLinks path={`/lists/${list.id}`} params={{}} sort={sort} />
-                    <BookTable rows={rows} ownedIds={ownedIds} />
+                    <BookTable rows={rows} ownedIds={ownedIds ? [...ownedIds] : null} />
                 </div>
             )}
         </>

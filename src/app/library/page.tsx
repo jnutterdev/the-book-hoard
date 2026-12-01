@@ -11,6 +11,7 @@ import { SortLinks } from "@/components/library/SortLinks";
 import { hiddenEntries, loadEntries, loadEverything, loadListBooks, visibleEntries, type LibraryRow } from "@/lib/library-rows";
 import { parseSort, sortHref, sortRows, type SortDir, type SortKey } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
+import { bulkListOptions } from "@/lib/lists";
 import { parseStatus, STATUS_INFO, STATUS_ORDER } from "@/lib/reading-status";
 
 export const metadata: Metadata = { title: "Library" };
@@ -163,7 +164,12 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
                 ownedCount={ownedCount}
             />
             <SortLinks path="/library" params={filterParams(filter)} sort={sort} />
-            <BookTable rows={rows} ownedIds={ownedIds} />
+            <BookTable
+                key={JSON.stringify(filterParams(filter))}
+                rows={rows}
+                ownedIds={ownedIds ? [...ownedIds] : null}
+                bulk={{ lists: bulkListOptions(rows.map((row) => row.bookId)) }}
+            />
         </div>
     );
 }
