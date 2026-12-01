@@ -114,7 +114,7 @@ const selectColumn = helper.display({
     id: "select",
     header: ({ table }) => (
         <Checkbox
-            label="Select every book in this view"
+            label="Select every book on this page"
             checked={table.getIsAllRowsSelected()}
             indeterminate={table.getIsSomeRowsSelected()}
             onClick={table.getToggleAllRowsSelectedHandler()}

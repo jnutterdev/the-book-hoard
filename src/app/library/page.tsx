@@ -7,11 +7,13 @@ import { and, count, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { libraryEntries, type ReadingStatus } from "@/db/schema";
 import { BookTable } from "@/components/library/BookTable";
+import { Pager } from "@/components/library/Pager";
 import { SortLinks } from "@/components/library/SortLinks";
 import { hiddenEntries, loadEntries, loadEverything, loadListBooks, visibleEntries, type LibraryRow } from "@/lib/library-rows";
 import { parseSort, sortHref, sortRows, type SortDir, type SortKey } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
 import { bulkListOptions } from "@/lib/lists";
+import { paginate, parsePage, perParam } from "@/lib/pagination";
 import { parseStatus, STATUS_INFO, STATUS_ORDER } from "@/lib/reading-status";
 
 export const metadata: Metadata = { title: "Library" };
@@ -61,6 +63,7 @@ function filterParams(filter: Filter): Record<string, string> {
 
 function StatusTabs({
     active,
+    keep,
     sort,
     allCount,
     counts,
@@ -68,14 +71,16 @@ function StatusTabs({
     ownedCount,
 }: {
     active: Filter;
+    /** Params every tab keeps, like the page size. */
+    keep: Record<string, string>;
     sort: Sort;
     allCount: number;
     counts: Map<ReadingStatus, number>;
     hiddenCount: number;
     ownedCount: number;
 }) {
-    // Switching tabs keeps the sort.
-    const href = (filter: Filter) => sortHref("/library", filterParams(filter), sort);
+    // Switching tabs keeps the sort and page size, and goes back to page 1.
+    const href = (filter: Filter) => sortHref("/library", { ...filterParams(filter), ...keep }, sort);
     const tabs = [
         { key: "all", href: href({ kind: "all" }), label: "All", n: allCount, isActive: active.kind === "all" },
         ...STATUS_ORDER.filter((status) => counts.has(status)).map((status) => ({
@@ -132,7 +137,12 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
     const hiddenCount = loadHiddenCount();
     const loaded = loadLibrary(filter);
     const allCount = filter.kind === "all" ? loaded.length : loadEverything().length;
-    const rows = sortRows(loaded, sort.key, sort.dir);
+    const paged = paginate(
+        sortRows(loaded, sort.key, sort.dir),
+        parsePage(typeof params.page === "string" ? params.page : undefined, typeof params.per === "string" ? params.per : undefined),
+    );
+    const rows = paged.rows;
+    const linkParams = { ...filterParams(filter), ...perParam(paged.per) };
     // Owned means "on Hardcover's Owned list" once that list has synced.
     const ownedIds = ownedListId() ? ownedBookIds() : null;
     const ownedCount = ownedIds?.size ?? 0;
@@ -157,19 +167,22 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
         <div className="flex flex-col gap-4">
             <StatusTabs
                 active={filter}
+                keep={perParam(paged.per)}
                 sort={sort}
                 allCount={allCount}
                 counts={counts}
                 hiddenCount={hiddenCount}
                 ownedCount={ownedCount}
             />
-            <SortLinks path="/library" params={filterParams(filter)} sort={sort} />
+            <SortLinks path="/library" params={linkParams} sort={sort} />
             <BookTable
-                key={JSON.stringify(filterParams(filter))}
+                // A new tab or page starts with nothing selected.
+                key={JSON.stringify({ ...linkParams, page: paged.page })}
                 rows={rows}
                 ownedIds={ownedIds ? [...ownedIds] : null}
                 bulk={{ lists: bulkListOptions(rows.map((row) => row.bookId)) }}
             />
+            <Pager path="/library" params={filterParams(filter)} sort={sort} paged={paged} />
         </div>
     );
 }

@@ -66,12 +66,13 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
                 {busy ? (
                     <span className="flex items-center gap-2 text-brand-muted" role="status">
                         <span className="size-3.5 animate-spin rounded-full border-2 border-brand-line-strong border-t-brand-accent" />
-                        Syncing…
+                        <span className="sr-only md:not-sr-only">Syncing…</span>
                     </span>
                 ) : message ? (
                     <Link
                         href="/sync"
-                        className={failed ? "text-status-dnf hover:underline" : "text-brand-muted hover:underline"}
+                        // Routine summaries make room for the menu button on small screens; errors always show.
+                        className={failed ? "text-status-dnf hover:underline" : "hidden text-brand-muted hover:underline md:inline"}
                     >
                         {message}
                     </Link>
