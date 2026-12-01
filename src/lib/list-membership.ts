@@ -6,6 +6,11 @@ import { appMeta, books, externalIds, libraryEntries, listItems, lists, OWNED_LI
 import { log } from "@/lib/log";
 import { enqueue, pendingFor, type Tx } from "@/lib/outbox";
 
+/** A list position as stored: a zero-padded integer, so text order is rank order. */
+export function positionKey(index: number): string {
+    return String(index).padStart(6, "0");
+}
+
 function nextPosition(tx: Tx, listId: string): string {
     const last = tx
         .select({ position: listItems.position })
@@ -14,7 +19,7 @@ function nextPosition(tx: Tx, listId: string): string {
         .orderBy(desc(listItems.position))
         .get();
     const next = last ? Number.parseInt(last.position, 10) + 1 : 0;
-    return String(Number.isFinite(next) ? next : 0).padStart(6, "0");
+    return positionKey(Number.isFinite(next) ? next : 0);
 }
 
 /**

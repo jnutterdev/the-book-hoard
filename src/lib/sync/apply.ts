@@ -17,6 +17,7 @@ import {
     type SyncedEntity,
 } from "@/db/schema";
 import type { HcBook, HcEdition, HcList, HcUserBook } from "@/lib/hardcover/library";
+import { positionKey } from "@/lib/list-membership";
 import { pendingEntityIds, pendingFields, type Tx } from "@/lib/outbox";
 
 const VALID_STATUSES = new Set<number>(Object.values(READING_STATUS));
@@ -234,10 +235,6 @@ export function applyUserBook(tx: Tx, remote: HcUserBook): boolean {
 }
 
 /** Sortable keys in remote order. Milestone 5 swaps these for real fractional indexes when drag reordering lands. */
-function positionKey(index: number): string {
-    return String(index).padStart(6, "0");
-}
-
 export interface ListApplyResult {
     changed: boolean;
     itemsRemoved: number;

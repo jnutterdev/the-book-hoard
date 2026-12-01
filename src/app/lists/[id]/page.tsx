@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BookTable } from "@/components/library/BookTable";
 import { SortLinks } from "@/components/library/SortLinks";
 import { ListSettings } from "@/components/lists/ListSettings";
+import { RankedList } from "@/components/lists/RankedList";
 import { loadListBooks } from "@/lib/library-rows";
 import { parseSort, sortRows } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
@@ -21,7 +22,9 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
         typeof query.sort === "string" ? query.sort : undefined,
         typeof query.dir === "string" ? query.dir : undefined,
     );
-    const rows = sortRows(loadListBooks(list.id), sort.key, sort.dir);
+    const listed = loadListBooks(list.id);
+    // Ranked lists show rank order; title/author sorting on them can come later.
+    const rows = list.ranked ? listed : sortRows(listed, sort.key, sort.dir);
     const ownedIds = ownedListId() ? ownedBookIds() : null;
 
     return (
@@ -54,6 +57,15 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
                     </Link>
                     : select some, then pick this list in the toolbar.
                 </p>
+            ) : list.ranked ? (
+                <div className="flex flex-col gap-3">
+                    {list.onHardcover ? (
+                        <p className="text-sm text-brand-muted">
+                            This list is on Hardcover, so it shows Hardcover&rsquo;s order. Reordering it here comes later.
+                        </p>
+                    ) : null}
+                    <RankedList listId={list.id} rows={rows} canReorder={!list.onHardcover} />
+                </div>
             ) : (
                 <div className="flex flex-col gap-4">
                     <SortLinks path={`/lists/${list.id}`} params={{}} sort={sort} />

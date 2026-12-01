@@ -2,10 +2,11 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { lists, OWNED_LIST_SLUG } from "@/db/schema";
-import { isListOnHardcover } from "@/lib/list-membership";
+import { listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
+import { loadListBooks } from "@/lib/library-rows";
+import { isListOnHardcover, positionKey } from "@/lib/list-membership";
 import { enqueue } from "@/lib/outbox";
 import { isListField } from "@/lib/sync/push";
 
@@ -81,6 +82,50 @@ export async function setListHidden(id: string, hidden: boolean): Promise<ListRe
         .set({ hiddenAt: hidden ? new Date().toISOString() : null })
         .where(eq(lists.id, id))
         .run();
+    refresh();
+    return { ok: true };
+}
+
+/**
+ * Saves a ranked list's new order. `orderedItemIds` is every list item shown on
+ * the page, top to bottom. Books hidden from the library aren't shown, so they
+ * keep their slots and the shown books fill the rest in the new order.
+ *
+ * Local lists only for now: a pull would put a Hardcover list back in
+ * Hardcover's order until reordering can be sent there.
+ */
+export async function reorderList(listId: string, orderedItemIds: string[]): Promise<ListResult> {
+    const list = activeList(listId);
+    if (!list) return { ok: false, error: "That list doesn't exist anymore." };
+    if (!list.ranked) return { ok: false, error: "Only ranked lists can be reordered." };
+    if (isListOnHardcover(db, listId)) {
+        return { ok: false, error: "Reordering lists that are on Hardcover isn't supported yet." };
+    }
+
+    const shown = loadListBooks(listId).map((row) => row.id);
+    const wanted = Array.isArray(orderedItemIds) ? orderedItemIds : [];
+    const sameBooks =
+        wanted.length === shown.length && new Set(wanted).size === wanted.length && wanted.every((id) => shown.includes(id));
+    if (!sameBooks) return { ok: false, error: "The list changed since this page loaded. Reload and try again." };
+
+    db.transaction((tx) => {
+        const items = tx
+            .select({ id: listItems.id, position: listItems.position })
+            .from(listItems)
+            .where(and(eq(listItems.listId, listId), isNull(listItems.deletedAt)))
+            .orderBy(asc(listItems.position))
+            .all();
+        const shownSet = new Set(shown);
+        const queue = [...wanted];
+        const finalOrder = items.map((item) => (shownSet.has(item.id) ? (queue.shift() as string) : item.id));
+        const current = new Map(items.map((item) => [item.id, item.position]));
+        finalOrder.forEach((itemId, index) => {
+            const position = positionKey(index);
+            if (current.get(itemId) !== position) {
+                tx.update(listItems).set({ position }).where(eq(listItems.id, itemId)).run();
+            }
+        });
+    });
     refresh();
     return { ok: true };
 }
