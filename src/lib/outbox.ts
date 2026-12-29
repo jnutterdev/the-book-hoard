@@ -6,6 +6,9 @@ import { syncConflicts, syncOutbox, type OutboxOp, type SyncedEntity } from "@/d
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** Long writing waits for approval before it's sent. */
+export const LONG_TEXT_FIELDS: ReadonlySet<string> = new Set(["review", "notes"]);
+
 /** Changes Hardcover doesn't have yet. Ones that failed too often count: they still wait for a retry. */
 const unsentRow = and(inArray(syncOutbox.status, ["pending", "failed"]), isNull(syncOutbox.deletedAt));
 
@@ -27,6 +30,9 @@ export function unsentFor(tx: Tx | typeof db, entityType: SyncedEntity, entityId
  * `rebase` replaces it, for when a conflict shows Hardcover has moved on.
  *
  * Editing a record whose last change failed puts that change back in line.
+ *
+ * Reviews and notes each get their own row, so waiting for approval doesn't
+ * hold up anything else. `approved` is for text the person just signed off on.
  */
 export function enqueue(
     tx: Tx,
@@ -35,30 +41,54 @@ export function enqueue(
     op: OutboxOp,
     changedFields: string[] = [],
     baseValues: Record<string, unknown> = {},
-    { rebase = false }: { rebase?: boolean } = {},
+    { rebase = false, approved = false }: { rebase?: boolean; approved?: boolean } = {},
 ): void {
     const unsent = unsentFor(tx, entityType, entityId);
     const now = new Date().toISOString();
 
-    if (op === "update") {
-        const existing = unsent.find((row) => row.op === "update" || row.op === "create");
-        if (existing) {
-            const requeued =
-                existing.status === "failed" ? ({ status: "pending", attempts: 0, lastError: null } as const) : {};
-            if (existing.op === "update") {
-                const merged = [...new Set([...existing.changedFields, ...changedFields])];
-                const kept = existing.baseValues ?? {};
-                const bases = rebase ? { ...kept, ...baseValues } : { ...baseValues, ...kept };
-                tx.update(syncOutbox)
-                    .set({ ...requeued, changedFields: merged, baseValues: bases })
-                    .where(eq(syncOutbox.id, existing.id))
-                    .run();
-            } else if (existing.status === "failed") {
-                tx.update(syncOutbox).set(requeued).where(eq(syncOutbox.id, existing.id)).run();
-            }
-            // An unsent create already sends the whole record.
+    const mergeUpdate = (
+        fields: string[],
+        existing: (typeof unsent)[number] | undefined,
+        extra: { approvedAt?: string | null } = {},
+    ): void => {
+        const bases = Object.fromEntries(Object.entries(baseValues).filter(([field]) => fields.includes(field)));
+        if (!existing) {
+            tx.insert(syncOutbox).values({ entityType, entityId, op, changedFields: fields, baseValues: bases, ...extra }).run();
             return;
         }
+        const requeued =
+            existing.status === "failed" ? ({ status: "pending", attempts: 0, lastError: null } as const) : {};
+        if (existing.op === "create") {
+            // An unsent create already sends status and rating.
+            if (existing.status === "failed") tx.update(syncOutbox).set(requeued).where(eq(syncOutbox.id, existing.id)).run();
+            return;
+        }
+        const kept = existing.baseValues ?? {};
+        tx.update(syncOutbox)
+            .set({
+                ...requeued,
+                ...extra,
+                changedFields: [...new Set([...existing.changedFields, ...fields])],
+                baseValues: rebase ? { ...kept, ...bases } : { ...bases, ...kept },
+            })
+            .where(eq(syncOutbox.id, existing.id))
+            .run();
+    };
+
+    if (op === "update") {
+        const longText = changedFields.filter((field) => LONG_TEXT_FIELDS.has(field));
+        const quick = changedFields.filter((field) => !LONG_TEXT_FIELDS.has(field));
+        for (const field of longText) {
+            const existing = unsent.find((row) => row.op === "update" && row.changedFields.includes(field));
+            // Approval covers the text as it was, so any edit needs a new one.
+            mergeUpdate([field], existing, { approvedAt: approved ? now : null });
+        }
+        if (quick.length === 0) return;
+        const existing = unsent.find(
+            (row) => row.op === "create" || (row.op === "update" && !row.changedFields.some((field) => LONG_TEXT_FIELDS.has(field))),
+        );
+        mergeUpdate(quick, existing);
+        return;
     }
 
     if (op === "delete") {

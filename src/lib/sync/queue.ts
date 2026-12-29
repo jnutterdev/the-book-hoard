@@ -13,12 +13,11 @@ import {
     type ReadingStatus,
 } from "@/db/schema";
 import type { HcList, HcUserBook } from "@/lib/hardcover/library";
-import { enqueue } from "@/lib/outbox";
+import { enqueue, LONG_TEXT_FIELDS } from "@/lib/outbox";
 import { STATUS_INFO } from "@/lib/reading-status";
 import {
     isListField,
     isPushEnabled,
-    LONG_TEXT_FIELDS,
     normalize,
     normalizeListField,
     REMOTE_FIELD,
@@ -33,6 +32,8 @@ export interface QueueItem {
     href: string | null;
     title: string;
     change: string;
+    /** A review or note in full, to read before it's sent. */
+    text: string | null;
     attempts: number;
     lastError: string | null;
 }
@@ -44,6 +45,8 @@ export interface ConflictItem {
     field: string;
     mine: string;
     theirs: string;
+    /** Writing that needs room to compare, rather than one line. */
+    long: boolean;
 }
 
 export interface SyncQueue {
@@ -66,6 +69,7 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 const TEXT_PREVIEW_CHARS = 80;
+const LONG_CONFLICT_FIELDS = new Set<string>([...LONG_TEXT_FIELDS, "description"]);
 
 function isPushable(field: string): field is PushableField {
     return field in REMOTE_FIELD;
@@ -81,6 +85,13 @@ export function describeValue(field: string, value: unknown): string {
     if (field === "owned" || field === "ranked") return value ? "Yes" : "No";
     const text = String(value);
     return text.length > TEXT_PREVIEW_CHARS ? `${text.slice(0, TEXT_PREVIEW_CHARS)}…` : text;
+}
+
+/** Both sides of a conflict, with long writing in full so it can be compared. */
+function describeConflict(field: string, localValue: unknown, remoteValue: unknown): Pick<ConflictItem, "mine" | "theirs" | "long"> {
+    const long = LONG_CONFLICT_FIELDS.has(field);
+    const describe = (value: unknown) => (long && value ? String(value) : describeValue(field, value));
+    return { mine: describe(localValue), theirs: describe(remoteValue), long };
 }
 
 type OutboxRow = typeof syncOutbox.$inferSelect;
@@ -153,10 +164,15 @@ export function getSyncQueue(): SyncQueue {
         let bookId: string | null = null;
         let listId: string | null = null;
         let change: string;
+        let text: string | null = null;
         if (row.entityType === "library_entry") {
             const entry = entries.get(row.entityId);
             bookId = entry?.bookId ?? null;
-            change = describeEntryChange(row, entry);
+            const longField = (["review", "notes"] as const).find((field) => row.changedFields.includes(field));
+            if (longField) {
+                text = entry?.[longField] || null;
+                change = text ? FIELD_LABEL[longField] : `Clear ${FIELD_LABEL[longField].toLowerCase()}`;
+            } else change = describeEntryChange(row, entry);
         } else if (row.entityType === "list_item") {
             const item = items.get(row.entityId);
             bookId = item?.bookId ?? null;
@@ -181,6 +197,7 @@ export function getSyncQueue(): SyncQueue {
                   ? (listNames.get(listId) ?? "Unknown list")
                   : "Unknown book",
             change,
+            text,
             attempts: row.attempts,
             lastError: row.lastError,
         };
@@ -197,8 +214,7 @@ export function getSyncQueue(): SyncQueue {
                 href: `/lists/${conflict.entityId}`,
                 title: listNames.get(conflict.entityId) ?? "Unknown list",
                 field: FIELD_LABEL[conflict.field] ?? conflict.field,
-                mine: describeValue(conflict.field, conflict.localValue),
-                theirs: describeValue(conflict.field, conflict.remoteValue),
+                ...describeConflict(conflict.field, conflict.localValue, conflict.remoteValue),
             });
             continue;
         }
@@ -209,8 +225,7 @@ export function getSyncQueue(): SyncQueue {
             href: bookId ? `/books/${bookId}` : null,
             title: bookId ? (titles.get(bookId) ?? "Unknown book") : "Unknown book",
             field: FIELD_LABEL[conflict.field] ?? conflict.field,
-            mine: describeValue(conflict.field, conflict.localValue),
-            theirs: describeValue(conflict.field, conflict.remoteValue),
+            ...describeConflict(conflict.field, conflict.localValue, conflict.remoteValue),
         });
     }
 
@@ -255,16 +270,16 @@ export function discardOutboxRow(id: string): void {
 
         if (row.entityType === "library_entry") {
             const payload = snapshotPayload<HcUserBook>("library_entry", row.entityId);
-            if (payload) {
-                const values: Record<string, unknown> = {};
-                for (const field of row.changedFields) {
-                    if (!isPushable(field)) continue;
-                    const value = localFromRemote(field, remoteValue(payload, field));
-                    if (value !== undefined) values[field] = value;
-                }
-                if (Object.keys(values).length > 0) {
-                    tx.update(libraryEntries).set(values).where(eq(libraryEntries.id, row.entityId)).run();
-                }
+            const values: Record<string, unknown> = {};
+            for (const field of row.changedFields) {
+                if (!isPushable(field)) continue;
+                // Not on Hardcover yet: go back to what it was before the edit.
+                const before = payload ? remoteValue(payload, field) : row.baseValues?.[field];
+                const value = before === undefined ? undefined : localFromRemote(field, before);
+                if (value !== undefined) values[field] = value;
+            }
+            if (Object.keys(values).length > 0) {
+                tx.update(libraryEntries).set(values).where(eq(libraryEntries.id, row.entityId)).run();
             }
         }
         if (row.entityType === "list" && row.op === "update") {
@@ -311,7 +326,11 @@ export function resolveConflictRow(id: string, resolution: ConflictResolution): 
 
         if (resolution === "local") {
             // Send ours on the next sync, treating Hardcover's current value as the base.
-            enqueue(tx, "library_entry", conflict.entityId, "update", [field], { [field]: conflict.remoteValue }, { rebase: true });
+            // Picking a review counts as approving it, unless it's been edited since the conflict showed it.
+            const current = tx.select().from(libraryEntries).where(eq(libraryEntries.id, conflict.entityId)).get();
+            const approved = normalize(field, current?.[field]) === normalize(field, conflict.localValue);
+            const base = { [field]: conflict.remoteValue };
+            enqueue(tx, "library_entry", conflict.entityId, "update", [field], base, { rebase: true, approved });
         } else {
             const value = localFromRemote(field, conflict.remoteValue);
             if (value !== undefined) {

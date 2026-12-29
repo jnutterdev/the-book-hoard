@@ -35,10 +35,21 @@ export class FakeHardcover {
     /** Every write received, in order, including ones that were answered with a failure. */
     readonly mutations: Mutation[] = [];
     private readonly failures = new Map<string, () => Response>();
+    /** Runs while a write is on its way, for edits made in the middle of a sync. */
+    duringWrite: (() => Promise<unknown>) | null = null;
     private nextId = 9000;
 
     constructor() {
-        vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => this.respond(String(init.body)));
+        vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+            const sent = this.mutations.length;
+            const response = this.respond(String(init.body));
+            if (this.mutations.length > sent && this.duringWrite) {
+                const edit = this.duringWrite;
+                this.duringWrite = null;
+                await edit();
+            }
+            return response;
+        });
     }
 
     /** Adds a library entry. By default its book id is the entry id plus 1000. */

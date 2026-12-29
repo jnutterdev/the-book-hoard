@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { vi } from "vitest";
 import { db } from "@/db/client";
 import { books, externalIds, libraryEntries, listItems, lists, syncConflicts, syncOutbox, type SyncedEntity } from "@/db/schema";
+import { enqueue } from "@/lib/outbox";
 import { runPull, type SyncOutcome } from "@/lib/sync/pull";
 
 /** Runs a sync a minute after the last one, skipping through any retry waits. */
@@ -71,4 +72,29 @@ export function listRow(hardcoverListId: number): typeof lists.$inferSelect {
     const row = db.select().from(lists).where(eq(lists.id, localId("list", hardcoverListId))).get();
     if (!row) throw new Error(`No list for Hardcover id ${hardcoverListId}`);
     return row;
+}
+
+/** Writes a review or notes the way the book page will: change and outbox row together. */
+export function writeText(entryId: string, field: "review" | "notes", text: string | null): void {
+    db.transaction((tx) => {
+        const before = tx.select().from(libraryEntries).where(eq(libraryEntries.id, entryId)).get();
+        if (!before) throw new Error(`No library entry ${entryId}`);
+        tx.update(libraryEntries).set({ [field]: text }).where(eq(libraryEntries.id, entryId)).run();
+        enqueue(tx, "library_entry", entryId, "update", [field], { [field]: before[field] });
+    });
+}
+
+/** A book Hardcover knows, added to the library here and not sent yet, like an import does. */
+export function addUnsentBook(hardcoverBookId: number): string {
+    const bookId = crypto.randomUUID();
+    const entryId = crypto.randomUUID();
+    db.transaction((tx) => {
+        tx.insert(books).values({ id: bookId, title: "New here" }).run();
+        tx.insert(externalIds)
+            .values({ source: "hardcover", entityType: "book", entityId: bookId, externalId: String(hardcoverBookId) })
+            .run();
+        tx.insert(libraryEntries).values({ id: entryId, bookId, status: 1 }).run();
+        enqueue(tx, "library_entry", entryId, "create");
+    });
+    return entryId;
 }
