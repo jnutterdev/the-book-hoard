@@ -9,7 +9,7 @@
 | # | Work | Why it's in v1 |
 |---|---|---|
 | 1 | Test setup and sync tests | Sync writes to a real Hardcover account and has no tests |
-| 2 | Outbox fixes for long text | Must land before the editor, or reviews can be lost |
+| 2 | Outbox fixes | Failed edits can be lost today, and reviews could be once there's an editor |
 | 3 | Review and notes editor | Text syncs down but can't be seen or edited |
 | 4 | Library search | Tabs, sorting, and pages don't find one book quickly |
 | 5 | README | Still the Next.js boilerplate |
@@ -41,7 +41,19 @@
 | `pull.ts` | A pull keeps fields with pending edits; the deletion guard stops a large removal, and confirming lets it through; the cursor only moves on success |
 | Here-only books | Never sent |
 
-## 2. Outbox fixes for long text
+## 2. Outbox fixes
+
+### Bugs that can happen today
+
+The section 1 tests found these. Each has an `it.fails` test in `src/lib/sync/queue.test.ts`; drop `.fails` when fixing it.
+
+1. **A failed edit can be undone without warning.** After five failures an edit moves to "Couldn't send". `pendingFor` only looks at `pending` rows, so the next pull that changes that book replaces the local value with Hardcover's. Retry then has nothing left to send.
+2. **The same happens to a failed list add.** When Hardcover's copy of the list changes, the book drops off the list here.
+3. **"Keep mine" may not settle a conflict.** If the field was edited again while the conflict was open, `enqueue` keeps that edit's base value instead of Hardcover's, so the next sync opens the same conflict again.
+
+**Approach:** pulls treat `failed` rows like pending ones when deciding what to keep. Resolving with "keep mine" replaces the base value with Hardcover's.
+
+### Bugs the editor would expose
 
 These come from reading the code. Nothing can trigger them today, because no screen edits reviews or notes. Write a failing test for each before fixing it.
 
