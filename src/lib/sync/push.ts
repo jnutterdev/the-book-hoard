@@ -28,6 +28,7 @@ import {
     type UserBookChanges,
 } from "@/lib/hardcover/mutations";
 import { log } from "@/lib/log";
+import { enqueue, LONG_TEXT_FIELDS, unsentFor, type Tx } from "@/lib/outbox";
 
 /** Local field → Hardcover `user_books` field. */
 export const REMOTE_FIELD = {
@@ -53,8 +54,6 @@ export function normalizeListField(field: ListField, value: unknown): string | b
     return String(value);
 }
 
-/** Long writing waits for approval before it's sent. */
-export const LONG_TEXT_FIELDS = new Set<string>(["review", "notes"]);
 /** Hardcover's `owned` flag isn't writable; ownership goes up as Owned list entries instead. */
 const LOCAL_ONLY_FIELDS = new Set<string>(["owned"]);
 /** Errors that mean "stop pushing for now" rather than "this one change is bad". */
@@ -145,6 +144,41 @@ function markSent(rowId: string): void {
     db.update(syncOutbox).set({ status: "sent", lastError: null }).where(eq(syncOutbox.id, rowId)).run();
 }
 
+/**
+ * Closes an update row after its change went up. Sending takes a moment, so
+ * anything edited meanwhile stays queued, measured against what was just sent.
+ */
+function finishUpdate(
+    row: OutboxRow,
+    settled: Record<string, unknown>,
+    readLocal: (tx: Tx) => Record<string, unknown> | undefined,
+    normalizeAny: (field: string, value: unknown) => unknown,
+): void {
+    db.transaction((tx) => {
+        const current = tx.select().from(syncOutbox).where(eq(syncOutbox.id, row.id)).get();
+        const local = readLocal(tx);
+        const left = (current?.changedFields ?? []).filter((field) => {
+            if (LOCAL_ONLY_FIELDS.has(field)) return false;
+            if (!row.changedFields.includes(field)) return true;
+            return field in settled && normalizeAny(field, local?.[field]) !== settled[field];
+        });
+        if (left.length === 0) {
+            tx.update(syncOutbox).set({ status: "sent", lastError: null }).where(eq(syncOutbox.id, row.id)).run();
+            return;
+        }
+        const bases = { ...current?.baseValues, ...settled };
+        tx.update(syncOutbox)
+            .set({
+                attempts: 0,
+                lastError: null,
+                changedFields: left,
+                baseValues: Object.fromEntries(left.filter((field) => field in bases).map((field) => [field, bases[field]])),
+            })
+            .where(eq(syncOutbox.id, row.id))
+            .run();
+    });
+}
+
 function openConflict(
     entityType: "library_entry" | "list",
     entityId: string,
@@ -203,9 +237,15 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
 
     const userBookId = externalIdOf("library_entry", entry.id);
     const payload = snapshotPayload<HcUserBook>("library_entry", entry.id);
-    if (userBookId === null || payload === null) throw new Error("This book isn't linked to Hardcover yet");
+    if (userBookId === null || payload === null) {
+        // The book itself is still on its way up. Its text goes after the pull that brings it back.
+        if (fields.every((field) => LONG_TEXT_FIELDS.has(field))) return "waiting";
+        throw new Error("This book isn't linked to Hardcover yet");
+    }
 
     const changes: UserBookChanges = {};
+    /** What each field that isn't in conflict will be on Hardcover once this is sent. */
+    const settled: Record<string, unknown> = {};
     const local = entry as unknown as Record<string, unknown>;
     for (const field of fields) {
         const mine = normalize(field, local[field]);
@@ -213,9 +253,13 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
         const hasBase = row.baseValues !== null && field in row.baseValues;
         const base = hasBase ? normalize(field, row.baseValues?.[field]) : undefined;
 
-        if (mine === theirs) continue;
+        if (mine === theirs) {
+            settled[field] = mine;
+            continue;
+        }
         if (hasBase && theirs === base) {
             (changes as Record<string, unknown>)[REMOTE_FIELD[field]] = mine;
+            settled[field] = mine;
             continue;
         }
         // Hardcover changed this field too (or we can't tell): let the person decide.
@@ -226,7 +270,12 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
         await updateUserBook(userBookId, changes);
         stats.pushed++;
     }
-    markSent(row.id);
+    finishUpdate(
+        row,
+        settled,
+        (tx) => tx.select().from(libraryEntries).where(eq(libraryEntries.id, entry.id)).get(),
+        (field, value) => normalize(field as PushableField, value),
+    );
     return "sent";
 }
 
@@ -244,6 +293,7 @@ async function pushListUpdate(row: OutboxRow, stats: PushStats): Promise<Outcome
     if (hcListId === null || payload === null) throw new Error("This list isn't on Hardcover yet");
 
     const changes: Record<string, unknown> = {};
+    const settled: Record<string, unknown> = {};
     const local = list as unknown as Record<string, unknown>;
     const remote = payload as unknown as Record<string, unknown>;
     for (const field of fields) {
@@ -252,9 +302,13 @@ async function pushListUpdate(row: OutboxRow, stats: PushStats): Promise<Outcome
         const hasBase = row.baseValues !== null && field in row.baseValues;
         const base = hasBase ? normalizeListField(field, row.baseValues?.[field]) : undefined;
 
-        if (mine === theirs) continue;
+        if (mine === theirs) {
+            settled[field] = mine;
+            continue;
+        }
         if (hasBase && theirs === base) {
             changes[field] = mine;
+            settled[field] = mine;
             continue;
         }
         if (openConflict("list", list.id, field, { local: mine, remote: theirs, base: base ?? null })) stats.conflicts++;
@@ -264,8 +318,36 @@ async function pushListUpdate(row: OutboxRow, stats: PushStats): Promise<Outcome
         await updateList(hcListId, changes as ListChanges);
         stats.pushed++;
     }
-    markSent(row.id);
+    finishUpdate(
+        row,
+        settled,
+        (tx) => tx.select().from(lists).where(eq(lists.id, list.id)).get(),
+        (field, value) => normalizeListField(field as ListField, value),
+    );
     return "sent";
+}
+
+/** Hands a duplicate entry's unsent review and notes to the entry that's staying. */
+function moveUnsentText(tx: Tx, fromId: string, toId: string): void {
+    const from = tx.select().from(libraryEntries).where(eq(libraryEntries.id, fromId)).get();
+    const to = tx.select().from(libraryEntries).where(eq(libraryEntries.id, toId)).get();
+    if (!from || !to) return;
+    const alreadyUnsent = unsentFor(tx, "library_entry", toId);
+    for (const row of unsentFor(tx, "library_entry", fromId)) {
+        const field = (["review", "notes"] as const).find((name) => row.changedFields.includes(name));
+        if (!field) continue;
+        const other = alreadyUnsent.find((unsent) => unsent.changedFields.includes(field));
+        if (other) {
+            // Both copies have new writing: keep all of it, to be looked over before it's sent.
+            const text = [to[field], from[field]].filter(Boolean).join("\n\n");
+            tx.update(libraryEntries).set({ [field]: text || null }).where(eq(libraryEntries.id, toId)).run();
+            tx.update(syncOutbox).set({ approvedAt: null }).where(eq(syncOutbox.id, other.id)).run();
+            tx.update(syncOutbox).set({ deletedAt: new Date().toISOString() }).where(eq(syncOutbox.id, row.id)).run();
+        } else {
+            tx.update(libraryEntries).set({ [field]: from[field] }).where(eq(libraryEntries.id, toId)).run();
+            tx.update(syncOutbox).set({ entityId: toId }).where(eq(syncOutbox.id, row.id)).run();
+        }
+    }
 }
 
 /** A book added here (by an import, say) goes into the Hardcover library. */
@@ -305,6 +387,7 @@ async function pushEntryCreate(row: OutboxRow, stats: PushStats, userId: () => P
     db.transaction((tx) => {
         if (linkedElsewhere) {
             // A pull already brought Hardcover's copy in, so this one is a duplicate.
+            moveUnsentText(tx, entry.id, linkedElsewhere.entityId);
             tx.update(libraryEntries)
                 .set({ deletedAt: new Date().toISOString() })
                 .where(eq(libraryEntries.id, entry.id))
@@ -320,6 +403,14 @@ async function pushEntryCreate(row: OutboxRow, stats: PushStats, userId: () => P
                 .run();
         }
         tx.update(syncOutbox).set({ status: "sent", lastError: null }).where(eq(syncOutbox.id, row.id)).run();
+
+        // Status or rating edited while the book was being added: send that next.
+        const current = tx.select().from(libraryEntries).where(eq(libraryEntries.id, entry.id)).get();
+        if (!linkedElsewhere && current) {
+            const edited = (["status", "rating"] as const).filter((field) => current[field] !== entry[field]);
+            const sent = { status: entry.status, rating: entry.rating };
+            if (edited.length > 0) enqueue(tx, "library_entry", entry.id, "update", edited, sent);
+        }
     });
     return "sent";
 }
@@ -386,10 +477,11 @@ async function pushListItem(row: OutboxRow, stats: PushStats): Promise<Outcome> 
  */
 export async function pushOutbox(): Promise<PushStats> {
     const stats: PushStats = { pushed: 0, failed: 0, conflicts: 0, awaitingApproval: 0 };
-    const rows = db
-        .select()
+    const isPending = and(eq(syncOutbox.status, "pending"), isNull(syncOutbox.deletedAt));
+    const queued = db
+        .select({ id: syncOutbox.id })
         .from(syncOutbox)
-        .where(and(eq(syncOutbox.status, "pending"), isNull(syncOutbox.deletedAt)))
+        .where(isPending)
         .orderBy(asc(syncOutbox.createdAt))
         .all();
 
@@ -399,7 +491,10 @@ export async function pushOutbox(): Promise<PushStats> {
         return meId;
     };
 
-    for (const row of rows) {
+    for (const { id } of queued) {
+        // Read each row when its turn comes: it may have been edited, moved, or discarded since the sync began.
+        const row = db.select().from(syncOutbox).where(and(eq(syncOutbox.id, id), isPending)).get();
+        if (!row) continue;
         if (isLocalOnly(row)) {
             markSent(row.id); // kept here only: Hardcover never gets it
             continue;

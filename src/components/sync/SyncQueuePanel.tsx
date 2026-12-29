@@ -25,12 +25,25 @@ function Section({ title, hint, children }: { title: string; hint?: ReactNode; c
     );
 }
 
+/** A whole review or note, scrolling when it's long. */
+function LongText({ text }: { text: string }) {
+    return (
+        <p
+            tabIndex={0}
+            className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-brand-line p-3 text-sm wrap-anywhere whitespace-pre-line text-brand-soft"
+        >
+            {text}
+        </p>
+    );
+}
+
 function ItemRow({ item, actions }: { item: QueueItem; actions?: ReactNode }) {
     return (
         <li className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0">
             <div className="min-w-0">
                 <BookTitle href={item.href} title={item.title} />
                 <p className="text-sm text-brand-soft">{item.change}</p>
+                {item.text ? <LongText text={item.text} /> : null}
                 {item.lastError ? (
                     <p className="text-xs text-status-dnf">
                         {item.lastError} · tried {item.attempts}×
@@ -64,10 +77,26 @@ export async function SyncQueuePanel() {
                             >
                                 <div className="min-w-0">
                                     <BookTitle href={conflict.href} title={conflict.title} />
-                                    <p className="text-sm text-brand-soft">
-                                        {conflict.field}: <span className="font-bold">mine</span> {conflict.mine} ·{" "}
-                                        <span className="font-bold">Hardcover</span> {conflict.theirs}
-                                    </p>
+                                    {conflict.long ? (
+                                        <div className="text-sm text-brand-soft">
+                                            <p>{conflict.field}</p>
+                                            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                                <div>
+                                                    <p className="font-bold">Mine</p>
+                                                    <LongText text={conflict.mine} />
+                                                </div>
+                                                <div>
+                                                    <p className="font-bold">Hardcover</p>
+                                                    <LongText text={conflict.theirs} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-brand-soft">
+                                            {conflict.field}: <span className="font-bold">mine</span> {conflict.mine} ·{" "}
+                                            <span className="font-bold">Hardcover</span> {conflict.theirs}
+                                        </p>
+                                    )}
                                 </div>
                                 <ConflictChoices id={conflict.id} />
                             </li>

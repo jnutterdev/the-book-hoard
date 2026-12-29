@@ -9,7 +9,7 @@
 | # | Work | Why it's in v1 |
 |---|---|---|
 | 1 | Test setup and sync tests | Sync writes to a real Hardcover account and has no tests |
-| 2 | Outbox fixes | Reviews could be lost once there's an editor. The bugs that could already happen are fixed |
+| 2 | Outbox fixes | Done, except the live format check. Without these, sync could lose edits |
 | 3 | Review and notes editor | Text syncs down but can't be seen or edited |
 | 4 | Library search | Tabs, sorting, and pages don't find one book quickly |
 | 5 | README | Still the Next.js boilerplate |
@@ -53,26 +53,29 @@ The section 1 tests found these. `src/lib/sync/queue.test.ts` covers each one.
 
 **Fix:** a `failed` row counts as unsent everywhere, so pulls keep it, and editing that record again puts it back in line. Resolving with "keep mine" replaces the base value with Hardcover's.
 
-### Bugs the editor would expose
+### Bugs the editor would have exposed (fixed)
 
-These come from reading the code. Nothing can trigger them today, because no screen edits reviews or notes. Write a failing test for each before fixing it.
+`src/lib/sync/long-text.test.ts` covers these, except the page layout.
 
 1. **A review holds up quick edits.** Edits to one book share an outbox row, and `pushEntryUpdate` waits if any field in the row needs approval. Changing a rating and writing a review would leave the rating unsent.
 2. **Approval outlives the text it was for.** `enqueue` merges a new edit without clearing `approvedAt`. Approve a review, edit it before the next sync, and the new text goes up unapproved.
 3. **Text on a not-yet-sent book is lost.** `enqueue` treats a pending create as sending the whole record, but `insertUserBook` sends only status and rating. The next pull can then replace the local review with Hardcover's empty one.
 4. **Long conflicts can't be judged.** The Sync page cuts values at 80 characters, so two long reviews can look the same.
 5. **Here-only books ask for approval.** `updateEntry` queues edits for them, so they'd show on the Sync page until a push clears them.
+6. **An edit made while a sync is sending was lost.** Found while testing, and possible today for ratings, status, and list names. The outbox row was marked sent even though the value had changed since.
 
-**Approach:**
+**What changed:**
 
 - Give review and notes one outbox row each, separate from quick edits (status, rating) and from a pending create.
 - Editing the text clears `approvedAt` on its row.
 - A text row whose book has no Hardcover snapshot yet waits. It doesn't count as a failed attempt.
-- If a create turns out to duplicate an entry a pull already brought in, move the unsent text to the kept entry instead of dropping it.
+- If a create turns out to duplicate an entry a pull already brought in, move the unsent text to the kept entry instead of dropping it. If both have unsent text, keep both for review.
+- "Keep mine" on a review counts as approval, unless the text was edited after the conflict appeared.
+- After sending, anything edited in the meantime stays queued.
 - Don't queue edits to here-only books.
 - Show full text for review and notes, both in conflicts and before approval.
 
-No schema change expected.
+No schema change.
 
 ### Check against Hardcover before building the editor
 
