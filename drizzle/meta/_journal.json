@@ -57,6 +57,13 @@
       "when": 1795714378954,
       "tag": "0007_local_only_books",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796087126183,
+      "tag": "0008_list_hidden",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { books, libraryEntries, listItems, type ReadingStatus } from "@/db/schema";
 import { ownedListId } from "@/lib/list-membership";
@@ -22,6 +22,8 @@ export interface LibraryRow {
     subtitle: string | null;
     authors: string[];
     coverUrl: string | null;
+    /** Kept here only: changes to it never go to Hardcover. */
+    localOnly: boolean;
 }
 
 /** Library entries (books with a reading status) matching `where`. */
@@ -40,6 +42,7 @@ export function loadEntries(where: SQL | undefined): LibraryRow[] {
             subtitle: books.subtitle,
             authors: books.authors,
             coverUrl: books.coverUrl,
+            localOnly: books.localOnly,
         })
         .from(libraryEntries)
         .innerJoin(books, eq(books.id, libraryEntries.bookId))
@@ -47,7 +50,10 @@ export function loadEntries(where: SQL | undefined): LibraryRow[] {
         .all();
 }
 
-/** Every book on a list, including ones with no reading status. Hidden books stay hidden. */
+/**
+ * Every book on a list, in rank order, including ones with no reading status.
+ * Hidden books stay hidden. Each row's `id` is the list item's id.
+ */
 export function loadListBooks(listId: string): LibraryRow[] {
     return db
         .select({
@@ -64,11 +70,13 @@ export function loadListBooks(listId: string): LibraryRow[] {
             subtitle: books.subtitle,
             authors: books.authors,
             coverUrl: books.coverUrl,
+            localOnly: books.localOnly,
         })
         .from(listItems)
         .innerJoin(books, eq(books.id, listItems.bookId))
         .leftJoin(libraryEntries, and(eq(libraryEntries.bookId, books.id), isNull(libraryEntries.deletedAt)))
         .where(and(eq(listItems.listId, listId), isNull(listItems.deletedAt), isNull(books.deletedAt)))
+        .orderBy(asc(listItems.position))
         .all()
         .filter((row) => row.hiddenAt === null)
         .map((row) => ({
@@ -84,6 +92,7 @@ export function loadListBooks(listId: string): LibraryRow[] {
             subtitle: row.subtitle,
             authors: row.authors,
             coverUrl: row.coverUrl,
+            localOnly: row.localOnly,
         }));
 }
 

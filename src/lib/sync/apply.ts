@@ -17,6 +17,7 @@ import {
     type SyncedEntity,
 } from "@/db/schema";
 import type { HcBook, HcEdition, HcList, HcUserBook } from "@/lib/hardcover/library";
+import { positionKey } from "@/lib/list-membership";
 import { pendingEntityIds, pendingFields, type Tx } from "@/lib/outbox";
 
 const VALID_STATUSES = new Set<number>(Object.values(READING_STATUS));
@@ -234,10 +235,6 @@ export function applyUserBook(tx: Tx, remote: HcUserBook): boolean {
 }
 
 /** Sortable keys in remote order. Milestone 5 swaps these for real fractional indexes when drag reordering lands. */
-function positionKey(index: number): string {
-    return String(index).padStart(6, "0");
-}
-
 export interface ListApplyResult {
     changed: boolean;
     itemsRemoved: number;
@@ -266,7 +263,10 @@ export function applyList(tx: Tx, remote: HcList): ListApplyResult {
 
     let listId = existingId;
     if (listId) {
-        tx.update(lists).set(values).where(eq(lists.id, listId)).run();
+        // A rename (or other edit) waiting to go up, or stuck in a conflict, keeps the local value.
+        const pending = pendingFields(tx, "list", listId);
+        const kept = Object.fromEntries(Object.entries(values).filter(([field]) => !pending.has(field)));
+        tx.update(lists).set(kept).where(eq(lists.id, listId)).run();
     } else {
         listId = crypto.randomUUID();
         tx.insert(lists).values({ id: listId, ...values }).run();

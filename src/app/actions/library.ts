@@ -1,11 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { libraryEntries, lists, READING_STATUS, type ReadingStatus } from "@/db/schema";
-import { setListMembership, setOwnership } from "@/lib/list-membership";
-import { enqueue } from "@/lib/outbox";
+import { books, libraryEntries, listItems, lists, OWNED_LIST_SLUG, READING_STATUS, type ReadingStatus } from "@/db/schema";
+import { ownedListId, setListMembership, setOwnership } from "@/lib/list-membership";
+import { enqueue, type Tx } from "@/lib/outbox";
 
 export type EditResult = { ok: true } | { ok: false; error: string };
 
@@ -81,4 +81,114 @@ export async function setOnList(bookId: string, listId: string, onList: boolean)
     db.transaction((tx) => setListMembership(tx, bookId, listId, onList === true));
     refresh();
     return { ok: true };
+}
+
+export type BulkResult = { ok: true; changed: number } | { ok: false; error: string };
+
+/** More than the Library shows at once today, with room to grow. */
+const MAX_BULK = 5000;
+
+function cleanIds(ids: unknown): string[] | null {
+    if (!Array.isArray(ids) || ids.length > MAX_BULK) return null;
+    if (!ids.every((id): id is string => typeof id === "string" && id.length > 0)) return null;
+    return [...new Set(ids)];
+}
+
+/** Of `bookIds`, the books that still exist. */
+function existingBooks(tx: Tx, bookIds: string[]): string[] {
+    return tx
+        .select({ id: books.id })
+        .from(books)
+        .where(and(inArray(books.id, bookIds), isNull(books.deletedAt)))
+        .all()
+        .map((row) => row.id);
+}
+
+/** Of `bookIds`, the books currently on `listId`. */
+function booksOnList(tx: Tx, listId: string, bookIds: string[]): Set<string> {
+    const rows = tx
+        .select({ bookId: listItems.bookId })
+        .from(listItems)
+        .where(and(eq(listItems.listId, listId), inArray(listItems.bookId, bookIds), isNull(listItems.deletedAt)))
+        .all();
+    return new Set(rows.map((row) => row.bookId));
+}
+
+/**
+ * "I own a copy" for many books at once, in one transaction. Books already in
+ * the wanted state are skipped, so nothing extra lands in the outbox.
+ */
+export async function bulkSetOwned(bookIds: string[], owned: boolean): Promise<BulkResult> {
+    const ids = cleanIds(bookIds);
+    if (!ids) return { ok: false, error: "That selection didn't make sense. Try selecting the books again." };
+    if (ids.length === 0) return { ok: true, changed: 0 };
+    const want = owned === true;
+
+    const changed = db.transaction((tx) => {
+        const found = existingBooks(tx, ids);
+        if (found.length === 0) return 0;
+        const listId = ownedListId(tx);
+        const onOwnedList = listId ? booksOnList(tx, listId, found) : null;
+        const entries = new Map(
+            tx
+                .select({ id: libraryEntries.id, bookId: libraryEntries.bookId, owned: libraryEntries.owned })
+                .from(libraryEntries)
+                .where(and(inArray(libraryEntries.bookId, found), isNull(libraryEntries.deletedAt)))
+                .all()
+                .map((entry) => [entry.bookId, entry]),
+        );
+
+        let count = 0;
+        for (const bookId of found) {
+            const entry = entries.get(bookId);
+            // Once the Owned list has synced it's the source of truth, same as the single toggle.
+            const isOwned = onOwnedList ? onOwnedList.has(bookId) : (entry?.owned ?? false);
+            if (isOwned === want) continue;
+            if (entry) {
+                setOwnership(tx, entry.id, bookId, want);
+            } else if (listId) {
+                // Owned books with no reading status only exist as Owned list entries.
+                setListMembership(tx, bookId, listId, want);
+            } else {
+                continue;
+            }
+            count++;
+        }
+        return count;
+    });
+
+    refresh();
+    return { ok: true, changed };
+}
+
+/** Adds many books to a list, or removes them, in one transaction. Not for the Owned list. */
+export async function bulkSetOnList(bookIds: string[], listId: string, onList: boolean): Promise<BulkResult> {
+    const ids = cleanIds(bookIds);
+    if (!ids) return { ok: false, error: "That selection didn't make sense. Try selecting the books again." };
+    const list = db
+        .select({ id: lists.id, slug: lists.slug })
+        .from(lists)
+        .where(and(eq(lists.id, listId), isNull(lists.deletedAt)))
+        .get();
+    if (!list) return { ok: false, error: "That list doesn't exist anymore." };
+    // Owned also flips each book's owned flag, so it goes through bulkSetOwned.
+    if (list.slug === OWNED_LIST_SLUG) return { ok: false, error: "Use Mark owned for the Owned list." };
+    if (ids.length === 0) return { ok: true, changed: 0 };
+    const want = onList === true;
+
+    const changed = db.transaction((tx) => {
+        const found = existingBooks(tx, ids);
+        if (found.length === 0) return 0;
+        const already = booksOnList(tx, list.id, found);
+        let count = 0;
+        for (const bookId of found) {
+            if (already.has(bookId) === want) continue;
+            setListMembership(tx, bookId, list.id, want);
+            count++;
+        }
+        return count;
+    });
+
+    refresh();
+    return { ok: true, changed };
 }

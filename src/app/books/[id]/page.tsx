@@ -46,7 +46,7 @@ function loadBook(bookId: string) {
     const allLists = db
         .select({ id: lists.id, name: lists.name })
         .from(lists)
-        .where(and(isNull(lists.deletedAt), or(isNull(lists.slug), ne(lists.slug, OWNED_LIST_SLUG))))
+        .where(and(isNull(lists.deletedAt), isNull(lists.hiddenAt), or(isNull(lists.slug), ne(lists.slug, OWNED_LIST_SLUG))))
         .orderBy(asc(lists.name))
         .all();
     const memberships = db

@@ -8,7 +8,7 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const pendingRow = and(eq(syncOutbox.status, "pending"), isNull(syncOutbox.deletedAt));
 
-function pendingFor(tx: Tx, entityType: SyncedEntity, entityId: string) {
+export function pendingFor(tx: Tx | typeof db, entityType: SyncedEntity, entityId: string) {
     return tx
         .select()
         .from(syncOutbox)

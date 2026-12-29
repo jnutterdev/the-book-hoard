@@ -36,6 +36,33 @@ const DELETE_LIST_BOOK = /* GraphQL */ `
     }
 `;
 
+/** Fields of `ListInput` this app writes (checked against Hardcover's schema 2026-11-30). */
+export interface ListChanges {
+    name?: string;
+    description?: string | null;
+    ranked?: boolean;
+}
+
+const UPDATE_LIST = /* GraphQL */ `
+    mutation UpdateList($id: Int!, $object: ListInput!) {
+        update_list(id: $id, object: $object) {
+            id
+            errors
+        }
+    }
+`;
+
+export async function updateList(listId: number, changes: ListChanges): Promise<void> {
+    const data = await hardcoverRequest<{ update_list: { id: number | null; errors: string | null } | null }>(UPDATE_LIST, {
+        id: listId,
+        object: changes,
+    });
+    const result = data.update_list;
+    if (!result || result.errors || !result.id) {
+        throw new HardcoverError("graphql", result?.errors ?? "Hardcover didn't confirm the list update");
+    }
+}
+
 export async function updateUserBook(userBookId: number, changes: UserBookChanges): Promise<void> {
     const data = await hardcoverRequest<{ update_user_book: { id: number | null; error: string | null } | null }>(
         UPDATE_USER_BOOK,
