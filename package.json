@@ -9,6 +9,7 @@
         "lint": "eslint",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
+        "check:review-format": "doppler run -- node scripts/check-review-format.mjs",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "db:studio": "drizzle-kit studio",
