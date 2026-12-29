@@ -11,7 +11,7 @@
 | 1 | Test setup and sync tests | Sync writes to a real Hardcover account and has no tests |
 | 2 | Outbox fixes | Done, except the live format check. Without these, sync could lose edits |
 | 3 | Review and notes editor | Text syncs down but can't be seen or edited |
-| 4 | Library search | Tabs, sorting, and pages don't find one book quickly |
+| 4 | Library search (done) | Tabs, sorting, and pages don't find one book quickly |
 | 5 | README | Still the Next.js boilerplate |
 
 ### Not in v1
@@ -96,7 +96,7 @@ On `/books/[id]`, above Reads, for books with a library entry:
 
 New server actions `setReview` and `setNotes` in `src/app/actions/library.ts`, following `setRating`.
 
-## 4. Library search
+## 4. Library search (done)
 
 - A search box above the tabs on `/library`, stored in the URL as `?q=`.
 - Submits on Enter, with a Clear link. It works within the current tab.

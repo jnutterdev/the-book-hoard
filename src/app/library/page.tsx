@@ -8,8 +8,10 @@ import { db } from "@/db/client";
 import { libraryEntries, type ReadingStatus } from "@/db/schema";
 import { BookTable } from "@/components/library/BookTable";
 import { Pager } from "@/components/library/Pager";
+import { SearchBox } from "@/components/library/SearchBox";
 import { SortLinks } from "@/components/library/SortLinks";
 import { hiddenEntries, loadEntries, loadEverything, loadListBooks, visibleEntries, type LibraryRow } from "@/lib/library-rows";
+import { parseSearch, searchRows } from "@/lib/library-search";
 import { parseSort, sortHref, sortRows, type SortDir, type SortKey } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
 import { bulkListOptions } from "@/lib/lists";
@@ -71,7 +73,7 @@ function StatusTabs({
     ownedCount,
 }: {
     active: Filter;
-    /** Params every tab keeps, like the page size. */
+    /** Params every tab keeps, like the page size and search. */
     keep: Record<string, string>;
     sort: Sort;
     allCount: number;
@@ -79,7 +81,7 @@ function StatusTabs({
     hiddenCount: number;
     ownedCount: number;
 }) {
-    // Switching tabs keeps the sort and page size, and goes back to page 1.
+    // Switching tabs keeps the sort, page size, and search, and goes back to page 1.
     const href = (filter: Filter) => sortHref("/library", { ...filterParams(filter), ...keep }, sort);
     const tabs = [
         { key: "all", href: href({ kind: "all" }), label: "All", n: allCount, isActive: active.kind === "all" },
@@ -135,14 +137,17 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
     );
     const counts = loadStatusCounts();
     const hiddenCount = loadHiddenCount();
+    const search = parseSearch(params.q);
     const loaded = loadLibrary(filter);
     const allCount = filter.kind === "all" ? loaded.length : loadEverything().length;
     const paged = paginate(
-        sortRows(loaded, sort.key, sort.dir),
+        sortRows(searchRows(loaded, search), sort.key, sort.dir),
         parsePage(typeof params.page === "string" ? params.page : undefined, typeof params.per === "string" ? params.per : undefined),
     );
     const rows = paged.rows;
-    const linkParams = { ...filterParams(filter), ...perParam(paged.per) };
+    const searchParam: Record<string, string> = search ? { q: search } : {};
+    const viewParams = { ...filterParams(filter), ...perParam(paged.per) };
+    const linkParams = { ...viewParams, ...searchParam };
     // Owned means "on Hardcover's Owned list" once that list has synced.
     const ownedIds = ownedListId() ? ownedBookIds() : null;
     const ownedCount = ownedIds?.size ?? 0;
@@ -165,24 +170,47 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
 
     return (
         <div className="flex flex-col gap-4">
+            <SearchBox path="/library" search={search} params={viewParams} sort={sort} />
             <StatusTabs
                 active={filter}
-                keep={perParam(paged.per)}
+                keep={{ ...perParam(paged.per), ...searchParam }}
                 sort={sort}
                 allCount={allCount}
                 counts={counts}
                 hiddenCount={hiddenCount}
                 ownedCount={ownedCount}
             />
-            <SortLinks path="/library" params={linkParams} sort={sort} />
-            <BookTable
-                // A new tab or page starts with nothing selected.
-                key={JSON.stringify({ ...linkParams, page: paged.page })}
-                rows={rows}
-                ownedIds={ownedIds ? [...ownedIds] : null}
-                bulk={{ lists: bulkListOptions(rows.map((row) => row.bookId)) }}
-            />
-            <Pager path="/library" params={filterParams(filter)} sort={sort} paged={paged} />
+            {search && rows.length === 0 ? (
+                <p className="text-brand-muted">
+                    Nothing here matches &ldquo;{search}&rdquo;.{" "}
+                    {filter.kind === "all" ? null : (
+                        <>
+                            <Link
+                                href={sortHref("/library", { ...perParam(paged.per), ...searchParam }, sort)}
+                                className="text-brand-accent hover:underline"
+                            >
+                                Search all books
+                            </Link>{" "}
+                            or{" "}
+                        </>
+                    )}
+                    <Link href={sortHref("/library", viewParams, sort)} className="text-brand-accent hover:underline">
+                        {filter.kind === "all" ? "Clear the search" : "clear the search"}
+                    </Link>
+                </p>
+            ) : (
+                <>
+                    <SortLinks path="/library" params={linkParams} sort={sort} />
+                    <BookTable
+                        // A new tab, page, or search starts with nothing selected.
+                        key={JSON.stringify({ ...linkParams, page: paged.page })}
+                        rows={rows}
+                        ownedIds={ownedIds ? [...ownedIds] : null}
+                        bulk={{ lists: bulkListOptions(rows.map((row) => row.bookId)) }}
+                    />
+                    <Pager path="/library" params={{ ...filterParams(filter), ...searchParam }} sort={sort} paged={paged} />
+                </>
+            )}
         </div>
     );
 }
