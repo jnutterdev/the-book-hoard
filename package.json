@@ -8,6 +8,7 @@
         "start": "doppler run -- next start",
         "lint": "eslint",
         "typecheck": "tsc --noEmit",
+        "test": "vitest run",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "db:studio": "drizzle-kit studio",
@@ -38,7 +39,8 @@
         "eslint": "^9",
         "eslint-config-next": "16.4.6",
         "tailwindcss": "4.3.3",
-        "typescript": "^5"
+        "typescript": "^5",
+        "vitest": "^5.1.2"
     },
     "packageManager": "pnpm@12.3.4"
 }

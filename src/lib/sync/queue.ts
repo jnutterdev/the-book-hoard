@@ -296,7 +296,7 @@ export function resolveConflictRow(id: string, resolution: ConflictResolution): 
         const field = conflict.field;
         if (conflict.entityType === "list" && isListField(field)) {
             if (resolution === "local") {
-                enqueue(tx, "list", conflict.entityId, "update", [field], { [field]: conflict.remoteValue });
+                enqueue(tx, "list", conflict.entityId, "update", [field], { [field]: conflict.remoteValue }, { rebase: true });
             } else {
                 const value = listFieldFromRemote(field, conflict.remoteValue);
                 if (value !== undefined) tx.update(lists).set({ [field]: value }).where(eq(lists.id, conflict.entityId)).run();
@@ -311,7 +311,7 @@ export function resolveConflictRow(id: string, resolution: ConflictResolution): 
 
         if (resolution === "local") {
             // Send ours on the next sync, treating Hardcover's current value as the base.
-            enqueue(tx, "library_entry", conflict.entityId, "update", [field], { [field]: conflict.remoteValue });
+            enqueue(tx, "library_entry", conflict.entityId, "update", [field], { [field]: conflict.remoteValue }, { rebase: true });
         } else {
             const value = localFromRemote(field, conflict.remoteValue);
             if (value !== undefined) {
