@@ -6,13 +6,14 @@ import { syncConflicts, syncOutbox, type OutboxOp, type SyncedEntity } from "@/d
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const pendingRow = and(eq(syncOutbox.status, "pending"), isNull(syncOutbox.deletedAt));
+/** Changes Hardcover doesn't have yet. Ones that failed too often count: they still wait for a retry. */
+const unsentRow = and(inArray(syncOutbox.status, ["pending", "failed"]), isNull(syncOutbox.deletedAt));
 
-export function pendingFor(tx: Tx | typeof db, entityType: SyncedEntity, entityId: string) {
+export function unsentFor(tx: Tx | typeof db, entityType: SyncedEntity, entityId: string) {
     return tx
         .select()
         .from(syncOutbox)
-        .where(and(pendingRow, eq(syncOutbox.entityType, entityType), eq(syncOutbox.entityId, entityId)))
+        .where(and(unsentRow, eq(syncOutbox.entityType, entityType), eq(syncOutbox.entityId, entityId)))
         .all();
 }
 
@@ -23,6 +24,9 @@ export function pendingFor(tx: Tx | typeof db, entityType: SyncedEntity, entityI
  *
  * `baseValues` holds each field's value before this edit. Only the first edit's
  * base is kept, since that's the last value Hardcover is known to have had.
+ * `rebase` replaces it, for when a conflict shows Hardcover has moved on.
+ *
+ * Editing a record whose last change failed puts that change back in line.
  */
 export function enqueue(
     tx: Tx,
@@ -31,42 +35,48 @@ export function enqueue(
     op: OutboxOp,
     changedFields: string[] = [],
     baseValues: Record<string, unknown> = {},
+    { rebase = false }: { rebase?: boolean } = {},
 ): void {
-    const pending = pendingFor(tx, entityType, entityId);
+    const unsent = unsentFor(tx, entityType, entityId);
     const now = new Date().toISOString();
 
     if (op === "update") {
-        const existing = pending.find((row) => row.op === "update" || row.op === "create");
+        const existing = unsent.find((row) => row.op === "update" || row.op === "create");
         if (existing) {
+            const requeued =
+                existing.status === "failed" ? ({ status: "pending", attempts: 0, lastError: null } as const) : {};
             if (existing.op === "update") {
                 const merged = [...new Set([...existing.changedFields, ...changedFields])];
-                const bases = { ...baseValues, ...(existing.baseValues ?? {}) };
+                const kept = existing.baseValues ?? {};
+                const bases = rebase ? { ...kept, ...baseValues } : { ...baseValues, ...kept };
                 tx.update(syncOutbox)
-                    .set({ changedFields: merged, baseValues: bases })
+                    .set({ ...requeued, changedFields: merged, baseValues: bases })
                     .where(eq(syncOutbox.id, existing.id))
                     .run();
+            } else if (existing.status === "failed") {
+                tx.update(syncOutbox).set(requeued).where(eq(syncOutbox.id, existing.id)).run();
             }
-            // A pending create already sends the whole record.
+            // An unsent create already sends the whole record.
             return;
         }
     }
 
     if (op === "delete") {
-        const create = pending.find((row) => row.op === "create");
+        const create = unsent.find((row) => row.op === "create");
         if (create) {
             // Never reached Hardcover, so there's nothing to delete there.
-            const ids = pending.map((row) => row.id);
+            const ids = unsent.map((row) => row.id);
             tx.update(syncOutbox).set({ deletedAt: now }).where(inArray(syncOutbox.id, ids)).run();
             return;
         }
-        const updates = pending.filter((row) => row.op === "update").map((row) => row.id);
+        const updates = unsent.filter((row) => row.op === "update").map((row) => row.id);
         if (updates.length > 0) {
             tx.update(syncOutbox).set({ deletedAt: now }).where(inArray(syncOutbox.id, updates)).run();
         }
     }
 
     if (op === "create") {
-        const deletion = pending.find((row) => row.op === "delete");
+        const deletion = unsent.find((row) => row.op === "delete");
         if (deletion) {
             // Re-adding something whose removal hasn't been pushed: the two cancel out.
             tx.update(syncOutbox).set({ deletedAt: now }).where(eq(syncOutbox.id, deletion.id)).run();
@@ -80,7 +90,7 @@ export function enqueue(
 /** Fields with an unsent local edit or an open conflict, so a pull knows not to overwrite them. */
 export function pendingFields(tx: Tx, entityType: SyncedEntity, entityId: string): Set<string> {
     const fields = new Set<string>();
-    for (const row of pendingFor(tx, entityType, entityId)) {
+    for (const row of unsentFor(tx, entityType, entityId)) {
         for (const field of row.changedFields) fields.add(field);
     }
     const conflicts = tx
@@ -104,7 +114,7 @@ export function pendingEntityIds(tx: Tx, entityType: SyncedEntity): Set<string> 
     const rows = tx
         .select({ entityId: syncOutbox.entityId })
         .from(syncOutbox)
-        .where(and(pendingRow, eq(syncOutbox.entityType, entityType)))
+        .where(and(unsentRow, eq(syncOutbox.entityType, entityType)))
         .all();
     return new Set(rows.map((row) => row.entityId));
 }
@@ -114,7 +124,7 @@ export function hasPendingChanges(entityType: SyncedEntity, entityIds: string[])
     const row = db
         .select({ id: syncOutbox.id })
         .from(syncOutbox)
-        .where(and(pendingRow, eq(syncOutbox.entityType, entityType), inArray(syncOutbox.entityId, entityIds)))
+        .where(and(unsentRow, eq(syncOutbox.entityType, entityType), inArray(syncOutbox.entityId, entityIds)))
         .get();
     return row !== undefined;
 }

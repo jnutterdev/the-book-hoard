@@ -9,7 +9,7 @@
 | # | Work | Why it's in v1 |
 |---|---|---|
 | 1 | Test setup and sync tests | Sync writes to a real Hardcover account and has no tests |
-| 2 | Outbox fixes | Failed edits can be lost today, and reviews could be once there's an editor |
+| 2 | Outbox fixes | Reviews could be lost once there's an editor. The bugs that could already happen are fixed |
 | 3 | Review and notes editor | Text syncs down but can't be seen or edited |
 | 4 | Library search | Tabs, sorting, and pages don't find one book quickly |
 | 5 | README | Still the Next.js boilerplate |
@@ -43,15 +43,15 @@
 
 ## 2. Outbox fixes
 
-### Bugs that can happen today
+### Bugs that could happen without the editor (fixed)
 
-The section 1 tests found these. Each has an `it.fails` test in `src/lib/sync/queue.test.ts`; drop `.fails` when fixing it.
+The section 1 tests found these. `src/lib/sync/queue.test.ts` covers each one.
 
 1. **A failed edit can be undone without warning.** After five failures an edit moves to "Couldn't send". `pendingFor` only looks at `pending` rows, so the next pull that changes that book replaces the local value with Hardcover's. Retry then has nothing left to send.
 2. **The same happens to a failed list add.** When Hardcover's copy of the list changes, the book drops off the list here.
 3. **"Keep mine" may not settle a conflict.** If the field was edited again while the conflict was open, `enqueue` keeps that edit's base value instead of Hardcover's, so the next sync opens the same conflict again.
 
-**Approach:** pulls treat `failed` rows like pending ones when deciding what to keep. Resolving with "keep mine" replaces the base value with Hardcover's.
+**Fix:** a `failed` row counts as unsent everywhere, so pulls keep it, and editing that record again puts it back in line. Resolving with "keep mine" replaces the base value with Hardcover's.
 
 ### Bugs the editor would expose
 

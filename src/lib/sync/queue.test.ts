@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setOnList, setRating, setStatus } from "@/app/actions/library";
+import { updateList } from "@/app/actions/lists";
 import { FakeHardcover } from "@/test/fake-hardcover";
 import { entry, listBookIds, localId, openConflicts, outbox, syncOk } from "@/test/helpers";
 import { enablePush } from "./push";
@@ -65,13 +66,27 @@ describe("conflicts", () => {
         expect(entry(1)).toMatchObject({ status: 3, rating: 3 });
     });
 
-    // Known bug: see "Outbox fixes" in docs/v1-spec.md. Drop `.fails` once it's fixed.
-    it.fails("keep mine settles it even after editing the field again", async () => {
+    it("keep mine settles it even after editing the field again", async () => {
         await setStatus(entry(1).id, 4);
         resolveConflictRow(openConflicts()[0].id, "local");
         await syncOk();
         expect(openConflicts()).toHaveLength(0);
         expect(hardcover.userBooks.get(1)?.status_id).toBe(4);
+    });
+});
+
+describe("list conflicts", () => {
+    it("keep mine settles it even after renaming again", async () => {
+        const listId = localId("list", 50);
+        const rename = (name: string) => updateList(listId, { name, description: "", ranked: false });
+        await rename("Mine");
+        hardcover.lists.get(50)!.name = "Theirs";
+        await syncOk();
+        await rename("Mine again");
+        resolveConflictRow(openConflicts()[0].id, "local");
+        await syncOk();
+        expect(openConflicts()).toHaveLength(0);
+        expect(hardcover.lists.get(50)?.name).toBe("Mine again");
     });
 });
 
@@ -88,8 +103,7 @@ describe("changes that failed five times", () => {
         expect(hardcover.userBooks.get(1)?.status_id).toBe(3);
     });
 
-    // Known bug: see "Outbox fixes" in docs/v1-spec.md. Drop `.fails` once it's fixed.
-    it.fails("keep the local edit when Hardcover changes something else on the book", async () => {
+    it("keep the local edit when Hardcover changes something else on the book", async () => {
         await setStatus(entry(1).id, 3);
         hardcover.fail("UpdateUserBook", rejected);
         for (let i = 0; i < 5; i++) await syncOk();
@@ -98,8 +112,30 @@ describe("changes that failed five times", () => {
         expect(entry(1).status).toBe(3);
     });
 
-    // Known bug: see "Outbox fixes" in docs/v1-spec.md. Drop `.fails` once it's fixed.
-    it.fails("keep a book on a list when Hardcover changes the list", async () => {
+    it("go back in line, without a conflict, when the field is edited again", async () => {
+        await setStatus(entry(1).id, 3);
+        hardcover.fail("UpdateUserBook", rejected);
+        for (let i = 0; i < 5; i++) await syncOk();
+        hardcover.recover();
+        await setStatus(entry(1).id, 4);
+        expect(outbox()).toMatchObject([{ attempts: 0, lastError: null, baseValues: { status: 1 } }]);
+        await syncOk();
+        expect(hardcover.userBooks.get(1)?.status_id).toBe(4);
+        expect(openConflicts()).toHaveLength(0);
+        expect(outbox("failed")).toHaveLength(0);
+    });
+
+    it("cancel out when a failed list add is taken back", async () => {
+        const listId = localId("list", 50);
+        await setOnList(entry(1).bookId, listId, true);
+        hardcover.fail("InsertListBook", listRejected);
+        for (let i = 0; i < 5; i++) await syncOk();
+        await setOnList(entry(1).bookId, listId, false);
+        expect(outbox()).toHaveLength(0);
+        expect(outbox("failed")).toHaveLength(0);
+    });
+
+    it("keep a book on a list when Hardcover changes the list", async () => {
         await setOnList(entry(1).bookId, localId("list", 50), true);
         hardcover.fail("InsertListBook", listRejected);
         for (let i = 0; i < 5; i++) await syncOk();

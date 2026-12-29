@@ -4,7 +4,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import { appMeta, books, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG } from "@/db/schema";
 import { log } from "@/lib/log";
-import { enqueue, pendingFor, type Tx } from "@/lib/outbox";
+import { enqueue, unsentFor, type Tx } from "@/lib/outbox";
 
 /** A list position as stored: a zero-padded integer, so text order is rank order. */
 export function positionKey(index: number): string {
@@ -33,7 +33,7 @@ export function isListOnHardcover(tx: Tx | typeof db, listId: string): boolean {
         .where(and(eq(externalIds.source, "hardcover"), eq(externalIds.entityType, "list"), eq(externalIds.entityId, listId)))
         .get();
     if (linked) return true;
-    return pendingFor(tx, "list", listId).some((row) => row.op === "create");
+    return unsentFor(tx, "list", listId).some((row) => row.op === "create");
 }
 
 /**
