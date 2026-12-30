@@ -6,6 +6,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db/client";
 import { syncRuns } from "@/db/schema";
 import { summarizeStats } from "@/lib/sync/summary";
+import { BackupStatus } from "@/components/sync/BackupStatus";
 import { SyncQueuePanel } from "@/components/sync/SyncQueuePanel";
 
 export const metadata: Metadata = { title: "Sync" };
@@ -87,6 +88,9 @@ export default function SyncPage() {
             <h2 className="text-lg font-extrabold">History</h2>
             <Suspense fallback={<p className="text-brand-muted">Loading runs…</p>}>
                 <RunHistory />
+            </Suspense>
+            <Suspense fallback={null}>
+                <BackupStatus />
             </Suspense>
         </main>
     );

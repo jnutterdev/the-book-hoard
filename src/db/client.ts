@@ -7,7 +7,7 @@ import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 import { DATABASE_PATH } from "@/lib/paths";
 import * as schema from "./schema";
 
-type Db = BetterSQLite3Database<typeof schema>;
+type Db = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
 function open(): Db {
   mkdirSync(path.dirname(DATABASE_PATH), { recursive: true });

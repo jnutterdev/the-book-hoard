@@ -118,7 +118,7 @@ Filter the rows in memory, before sorting and paging. The page already loads the
 - What the app is, and that Hardcover is the source for reads
 - Setup: pnpm, Doppler (`library-tracker` / `dev_personal`), `HARDCOVER_API_KEY`, `pnpm db:migrate`
 - Where data lives (`~/.local/share/the-book-hoard`) and the overrides: `BOOK_HOARD_DATA_DIR`, `DATABASE_PATH`, `XDG_DATA_HOME`
-- Backup and restore: stop the app, copy the whole folder
+- Backup and restore: daily automatic copies, the 14 most recent kept, plus how to restore one
 - How sync works: pull, then push; approvals; conflicts; the deletion guard
 
 ## Order

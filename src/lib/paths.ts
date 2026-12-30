@@ -10,4 +10,5 @@ const xdgDataHome = process.env.XDG_DATA_HOME || path.join(homedir(), ".local", 
 
 export const DATA_DIR = process.env.BOOK_HOARD_DATA_DIR || path.join(xdgDataHome, "the-book-hoard");
 export const DATABASE_PATH = process.env.DATABASE_PATH || path.join(DATA_DIR, "book-hoard.db");
+export const BACKUP_DIR = process.env.BOOK_HOARD_BACKUP_DIR || path.join(DATA_DIR, "backups");
 export const LOG_DIR = path.join(DATA_DIR, "logs");
