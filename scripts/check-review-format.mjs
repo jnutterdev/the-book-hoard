@@ -5,6 +5,9 @@
  *
  *   pnpm check:review-format <Hardcover book URL, slug, or id>
  *
+ * Add --clear to remove test text an earlier run left behind. It won't touch
+ * anything that isn't this script's own test text.
+ *
  * Without a book, or with one that isn't in the library, it suggests some that would work.
  */
 import { createInterface } from "node:readline/promises";
@@ -148,14 +151,59 @@ function report(label, sent, received) {
     return same;
 }
 
+const isTestReview = (text) => text.startsWith("Test review from The Book Hoard.");
+const isTestNote = (text) => text.startsWith("Test note from The Book Hoard.");
+
+/** Names of the fields Hardcover lets us write on a library entry. */
+async function writableFields() {
+    try {
+        const data = await request(
+            `query WritableFields { __type(name: "UserBookUpdateInput") { inputFields { name } } }`,
+        );
+        return data.__type.inputFields.map((field) => field.name);
+    } catch {
+        return [];
+    }
+}
+
+/** Tries each way of emptying a field until one works. Returns true once it's empty. */
+async function clearField(id, field, attempts) {
+    if (!(await read(id, ["review_raw"]))[field]) return true;
+    for (const change of attempts) {
+        let outcome;
+        try {
+            await write(id, change);
+            const row = await readUntil(id, ["review_raw"], (now) => !now[field]);
+            outcome = row[field] ? "still there" : "cleared";
+        } catch (error) {
+            outcome = `error: ${error.message}`;
+        }
+        console.log(`  ${field} with ${JSON.stringify(change)}: ${outcome}`);
+        if (outcome === "cleared") return true;
+    }
+    return false;
+}
+
+/** Empties the review and note. Only ever called on an entry holding this script's own test text. */
 async function clear(id) {
-    await write(id, { review_markdown: null, private_notes: null });
-    const row = await readUntil(id, ["review_raw"], (now) => !now.review_raw && !now.private_notes);
-    if (row.review_raw || row.private_notes) throw new Error("Hardcover still shows the test text");
+    console.log("\nClearing the test text:");
+    const writable = await writableFields();
+    const reviewAttempts = [{ review_markdown: "" }, { review_markdown: null }];
+    for (const name of ["review_slate", "review_raw", "review_html", "review"]) {
+        if (writable.includes(name)) reviewAttempts.push({ [name]: null });
+    }
+    const reviewGone = await clearField(id, "review_raw", reviewAttempts);
+    const notesGone = await clearField(id, "private_notes", [{ private_notes: null }, { private_notes: "" }]);
+    if (!reviewGone || !notesGone) {
+        console.log(`  Fields Hardcover lets us write: ${writable.join(", ") || "couldn't tell"}`);
+        throw new Error("Hardcover still shows the test text");
+    }
 }
 
 async function main() {
-    const wanted = (/\/books\/([^/?#]+)/.exec(process.argv[2] ?? "")?.[1] ?? process.argv[2] ?? "").trim();
+    const clearOnly = process.argv.includes("--clear");
+    const argument = process.argv.slice(2).find((value) => !value.startsWith("--")) ?? "";
+    const wanted = (/\/books\/([^/?#]+)/.exec(argument)?.[1] ?? argument).trim();
     if (!token) throw new Error("HARDCOVER_API_KEY isn't set. Run this through pnpm so Doppler can provide it.");
 
     const me = (await request("query Me { me { id } }")).me[0];
@@ -164,6 +212,24 @@ async function main() {
     const library = await fetchLibrary(me.id);
     const matches = library.filter(({ book }) => wanted && (book.slug === wanted || String(book.id) === wanted));
     if (matches.length === 0) throw new Error(explainMissing(library, wanted));
+
+    if (clearOnly) {
+        const leftover = matches.filter((entry) => !isBlank(entry));
+        if (leftover.length === 0) {
+            console.log(`"${matches[0].book.title}" has no review or notes. Nothing to clear.`);
+            return;
+        }
+        for (const { id, review_raw: review, private_notes: notes, book } of leftover) {
+            if ((review && !isTestReview(review)) || (notes && !isTestNote(notes))) {
+                throw new Error(`"${book.title}" has text this script didn't write, so it's leaving it alone.`);
+            }
+            console.log(`Book: ${book.title}\n\n--- Results: copy from here ---`);
+            await clear(id);
+            console.log("\n--- End of results ---\n\nThe test review and note are gone from Hardcover.");
+        }
+        return;
+    }
+
     if (!matches.every(isBlank)) {
         throw new Error(`"${matches[0].book.title}" already has a review or notes. Pick one with neither, so nothing real is at risk.`);
     }
