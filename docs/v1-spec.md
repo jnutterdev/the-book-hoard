@@ -12,7 +12,7 @@
 | 2 | Outbox fixes | Done, except the live format check. Without these, sync could lose edits |
 | 3 | Review and notes editor | Text syncs down but can't be seen or edited |
 | 4 | Library search (done) | Tabs, sorting, and pages don't find one book quickly |
-| 5 | README | Still the Next.js boilerplate |
+| 5 | README (done) | It was still the Next.js boilerplate |
 
 ### Not in v1
 
@@ -107,7 +107,7 @@ New server actions `setReview` and `setNotes` in `src/app/actions/library.ts`, f
 
 Filter the rows in memory, before sorting and paging. The page already loads them all, so this needs no index or new dependency. Put the matcher in `src/lib/library-search.ts` with its own tests.
 
-## 5. README
+## 5. README (done)
 
 - What the app is, and that Hardcover is the source for reads
 - Setup: pnpm, Doppler (`library-tracker` / `dev_personal`), `HARDCOVER_API_KEY`, `pnpm db:migrate`

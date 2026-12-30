@@ -1,36 +1,171 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Book Hoard
 
-## Getting Started
+<img src="public/art/dragon-sleeping-on-books.png" alt="A chibi dragon asleep on a pile of books" width="160">
 
-First, run the development server:
+A personal library app that runs on your own computer and stays in sync with [Hardcover](https://hardcover.app).
+
+- Browse, search, and sort your library, with bulk edits for owned books and lists
+- Change status, rating, owned, and lists here, and send the changes to Hardcover
+- Make your own lists, and drag ranked ones into order
+- Import a StoryGraph export
+- Keep books Hardcover doesn't have, or hide ones you don't want to see
+
+Reading dates and progress come from Hardcover. Log them there and they show up here after a sync.
+
+It has no login, so anyone who can open it can change your library. Keep it on your own computer or a network you trust.
+
+## Setup
+
+You need:
+
+- [Node.js](https://nodejs.org) 24 LTS (22.12 or later also works)
+- [pnpm](https://pnpm.io/installation)
+- The [Doppler CLI](https://docs.doppler.com/docs/install-cli), signed in with `doppler login`
+- A Hardcover API key, from your Hardcover account settings
+
+Install the packages:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Connect the folder to Doppler. `doppler.yaml` already picks the project (`library-tracker`) and config (`dev_personal`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+doppler setup
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+If the key isn't in Doppler yet, add it. This asks for the value, so it stays out of your shell history:
 
-## Learn More
+```bash
+doppler secrets set HARDCOVER_API_KEY
+```
 
-To learn more about Next.js, take a look at the following resources:
+Create the database:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm db:migrate
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Start the app, then open <http://localhost:3000>:
 
-## Deploy on Vercel
+```bash
+pnpm dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The first sync starts by itself. It only brings books in. Nothing goes to Hardcover until you press **Start sending to Hardcover** on the Sync page.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Everyday use
+
+The production build is faster than `pnpm dev`:
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm start
+```
+
+Build again after every update.
+
+### On your phone
+
+With the app running, open `http://<your computer's IP address>:3000` on the same network.
+
+## Updating
+
+Stop the app and [back up your data](#backing-up), then:
+
+```bash
+git pull --ff-only
+```
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm db:migrate
+```
+
+Running `pnpm db:migrate` when there's nothing new is harmless.
+
+## Your data
+
+Everything lives outside the repo, in `~/.local/share/the-book-hoard`:
+
+| Path | What it is |
+|---|---|
+| `book-hoard.db` | Your library. While the app runs, `-wal` and `-shm` files next to it can hold recent changes |
+| `logs/` | Warnings and errors, kept for 14 days |
+
+To keep it somewhere else, set one of these in your shell profile, not in Doppler. `pnpm db:migrate` doesn't run through Doppler, so it would use a different database than the app.
+
+| Variable | Effect |
+|---|---|
+| `BOOK_HOARD_DATA_DIR` | Moves the whole folder |
+| `DATABASE_PATH` | Moves only the database file |
+| `XDG_DATA_HOME` | Replaces `~/.local/share` |
+
+### Backing up
+
+Stop the app first, then copy the whole folder:
+
+```bash
+cp -R ~/.local/share/the-book-hoard ~/book-hoard-backup-$(date +%Y-%m-%d)
+```
+
+Hardcover isn't a full backup. Hidden books and lists, lists you made here, books kept here only, and imported read dates exist only in this folder.
+
+### Restoring
+
+Stop the app. Move the current folder aside instead of deleting it:
+
+```bash
+mv ~/.local/share/the-book-hoard ~/.local/share/the-book-hoard-old
+```
+
+Copy the backup into its place, using your backup's date:
+
+```bash
+cp -R ~/book-hoard-backup-2026-01-31 ~/.local/share/the-book-hoard
+```
+
+Run `pnpm db:migrate` before starting the app, in case the backup is older than the code.
+
+## How sync works
+
+A sync runs when you press **Sync now**, or when you open the app and the last good sync was over an hour ago. Each one brings Hardcover's changes in first, then sends yours.
+
+- **Your unsent edits are safe.** A sync never replaces them with Hardcover's version.
+- **Conflicts wait for you.** If you and Hardcover both changed the same thing, the Sync page shows both and you pick one.
+- **Reviews and notes need approval.** They wait on the Sync page until you approve them.
+- **Failed changes are kept.** After five tries, a change moves to "Couldn't send", where you can retry or discard it.
+- **Large removals need a yes.** If at least five books, lists, or entries on one list, and more than a fifth of them, are missing from Hardcover, the sync stops and asks first.
+- **Some things never leave.** Hiding a book or list only affects this app. Lists you made here and books marked "Here only" aren't sent either.
+
+The Sync page also has a history of recent runs with error details.
+
+## Development
+
+Next.js, React, Tailwind CSS, SQLite, and Drizzle.
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | Runs the tests, with a temporary database and a fake Hardcover |
+| `pnpm lint` | Runs ESLint |
+| `pnpm typecheck` | Checks types. On a fresh clone, run `pnpm build` first to generate the route types |
+| `pnpm db:generate` | Writes a migration after you change `src/db/schema.ts` |
+| `pnpm db:studio` | Opens the database in a browser |
+| `pnpm check:review-format <book URL>` | Checks how Hardcover formats reviews, by briefly posting a test one to your real account |
+
+Where things are:
+
+- `src/app`: pages and server actions
+- `src/lib/sync`: pulling, sending, and conflicts
+- `src/lib/hardcover`: the Hardcover API client
+- `src/lib/import`: StoryGraph import
+- `docs/v1-spec.md`: the plan for v1
+
+`main` only takes changes through pull requests.
