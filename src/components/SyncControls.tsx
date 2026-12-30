@@ -60,20 +60,21 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
 
     const wouldRemove = result ? (result.state === "error" ? result.wouldRemove : undefined) : lastWouldRemove;
 
+    const failure = !busy && failed ? message : null;
+    const removals = !busy && wouldRemove ? wouldRemove : null;
+
+    // Two pieces of the header's wrapping row: the controls, then a full-width line for anything that went wrong.
     return (
-        <div className="flex flex-col items-end gap-1 text-sm">
-            <div className="flex items-center gap-3">
+        <>
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-3 text-sm">
                 {busy ? (
                     <span className="flex items-center gap-2 text-brand-muted" role="status">
                         <span className="size-3.5 animate-spin rounded-full border-2 border-brand-line-strong border-t-brand-accent" />
                         <span className="sr-only md:not-sr-only">Syncing…</span>
                     </span>
-                ) : message ? (
-                    <Link
-                        href="/sync"
-                        // Routine summaries make room for the menu button on small screens; errors always show.
-                        className={failed ? "text-status-dnf hover:underline" : "hidden text-brand-muted hover:underline md:inline"}
-                    >
+                ) : message && !failed ? (
+                    // Makes room for the menu button on small screens.
+                    <Link href="/sync" title={message} className="hidden truncate text-brand-muted hover:underline md:block">
                         {message}
                     </Link>
                 ) : null}
@@ -81,23 +82,32 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
                     type="button"
                     onClick={() => run()}
                     disabled={busy}
-                    className="rounded-full bg-brand-accent px-4 py-1.5 font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50"
+                    className="shrink-0 rounded-full bg-brand-accent px-4 py-1.5 font-bold whitespace-nowrap text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     Sync now
                 </button>
             </div>
-            {wouldRemove && !busy ? (
-                <div className="flex items-center gap-3 text-brand-soft">
-                    <span>Hardcover no longer has {describeRemovals(wouldRemove)}.</span>
-                    <button
-                        type="button"
-                        onClick={() => run(true)}
-                        className="rounded-full border border-status-dnf px-3 py-1 font-bold text-status-dnf hover:bg-status-dnf/10"
-                    >
-                        Remove them here too
-                    </button>
+            {failure || removals ? (
+                <div className="order-last flex basis-full flex-wrap items-center gap-x-3 gap-y-2 text-sm md:justify-end">
+                    {failure ? (
+                        <Link href="/sync" className="min-w-0 wrap-anywhere text-status-dnf hover:underline">
+                            {failure}
+                        </Link>
+                    ) : null}
+                    {removals ? (
+                        <>
+                            <span className="text-brand-soft">Hardcover no longer has {describeRemovals(removals)}.</span>
+                            <button
+                                type="button"
+                                onClick={() => run(true)}
+                                className="rounded-full border border-status-dnf px-3 py-1 font-bold text-status-dnf hover:bg-status-dnf/10"
+                            >
+                                Remove them here too
+                            </button>
+                        </>
+                    ) : null}
                 </div>
             ) : null}
-        </div>
+        </>
     );
 }
