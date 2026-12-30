@@ -6,6 +6,7 @@ A personal library app that runs on your own computer and stays in sync with [Ha
 
 - Browse, search, and sort your library, with bulk edits for owned books and lists
 - Change status, rating, owned, and lists here, and send the changes to Hardcover
+- Write reviews and private notes here, and approve them before they're sent
 - Make your own lists, and drag ranked ones into order
 - Import a StoryGraph export
 - Keep books Hardcover doesn't have, or hide ones you don't want to see
@@ -141,6 +142,7 @@ A sync runs when you press **Sync now**, or when you open the app and the last g
 - **Your unsent edits are safe.** A sync never replaces them with Hardcover's version.
 - **Conflicts wait for you.** If you and Hardcover both changed the same thing, the Sync page shows both and you pick one.
 - **Reviews and notes need approval.** They wait on the Sync page until you approve them.
+- **Published reviews are deleted on Hardcover.** It doesn't let apps delete them. Delete one there and it goes away here after a sync.
 - **Failed changes are kept.** After five tries, a change moves to "Couldn't send", where you can retry or discard it.
 - **Large removals need a yes.** If at least five books, lists, or entries on one list, and more than a fifth of them, are missing from Hardcover, the sync stops and asks first.
 - **Some things never leave.** Hiding a book or list only affects this app. Lists you made here and books marked "Here only" aren't sent either.
@@ -158,7 +160,6 @@ Next.js, React, Tailwind CSS, SQLite, and Drizzle.
 | `pnpm typecheck` | Checks types. On a fresh clone, run `pnpm build` first to generate the route types |
 | `pnpm db:generate` | Writes a migration after you change `src/db/schema.ts` |
 | `pnpm db:studio` | Opens the database in a browser |
-| `pnpm check:review-format <book URL>` | Checks how Hardcover formats reviews, by briefly posting a test one to your real account |
 
 Where things are:
 

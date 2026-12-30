@@ -7,10 +7,11 @@ import { Suspense } from "react";
 import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db/client";
 import { books, editions, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG, reads } from "@/db/schema";
+import { TextEditor } from "@/components/book/TextEditor";
 import { ownedListId } from "@/lib/list-membership";
 import { EntryControls, type StatusOption } from "@/components/book/EntryControls";
 import { ListMembership } from "@/components/book/ListMembership";
-import { hasPendingChanges } from "@/lib/outbox";
+import { hasPendingChanges, unsentFor } from "@/lib/outbox";
 import { STATUS_INFO, STATUS_ORDER } from "@/lib/reading-status";
 
 export const metadata: Metadata = { title: "Book" };
@@ -72,6 +73,13 @@ function loadBook(bookId: string) {
         .map((item) => item.id);
     const unsynced =
         (entry ? hasPendingChanges("library_entry", [entry.id]) : false) || hasPendingChanges("list_item", listItemIds);
+    const needsApproval = new Set(
+        entry
+            ? unsentFor(db, "library_entry", entry.id)
+                  .filter((row) => row.approvedAt === null)
+                  .flatMap((row) => row.changedFields)
+            : [],
+    );
 
     return {
         book,
@@ -82,6 +90,7 @@ function loadBook(bookId: string) {
         owned,
         hardcoverUrl,
         unsynced,
+        needsApproval,
     };
 }
 
@@ -176,6 +185,27 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                         <Section title="About">
                             <p className="whitespace-pre-line text-brand-soft">{book.description}</p>
                         </Section>
+                    ) : null}
+
+                    {entry ? (
+                        <>
+                            <Section title="Review">
+                                <TextEditor
+                                    entryId={entry.id}
+                                    field="review"
+                                    text={entry.review || null}
+                                    needsApproval={data.needsApproval.has("review")}
+                                />
+                            </Section>
+                            <Section title="Private notes">
+                                <TextEditor
+                                    entryId={entry.id}
+                                    field="notes"
+                                    text={entry.notes || null}
+                                    needsApproval={data.needsApproval.has("notes")}
+                                />
+                            </Section>
+                        </>
                     ) : null}
 
                     <Section title="Reads">

@@ -3,9 +3,12 @@
 import { refresh } from "next/cache";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { books, libraryEntries, listItems, lists, OWNED_LIST_SLUG, READING_STATUS, type ReadingStatus } from "@/db/schema";
+import { books, libraryEntries, listItems, lists, OWNED_LIST_SLUG, READING_STATUS, syncOutbox, type ReadingStatus } from "@/db/schema";
 import { ownedListId, setListMembership, setOwnership } from "@/lib/list-membership";
-import { enqueue, type Tx } from "@/lib/outbox";
+import { enqueue, unsentFor, type Tx } from "@/lib/outbox";
+import type { HcUserBook } from "@/lib/hardcover/library";
+import { normalize, remoteValue, REVIEW_DELETE_MESSAGE, snapshotPayload } from "@/lib/sync/push";
+import { sameWriting } from "@/lib/sync/writing";
 
 export type EditResult = { ok: true } | { ok: false; error: string };
 
@@ -48,6 +51,66 @@ export async function setRating(entryId: string, rating: number | null): Promise
         return fail("Ratings go from half a star to 5 stars.");
     }
     return updateEntry(entryId, { rating }, "rating");
+}
+
+const MAX_TEXT = 50_000;
+
+/**
+ * Saves a review or note. `before` is the text the editor opened with, so a
+ * sync that changed it meanwhile isn't overwritten unseen.
+ */
+function saveText(entryId: string, field: "review" | "notes", text: unknown, before: unknown): EditResult {
+    if (typeof text !== "string" || (before !== null && typeof before !== "string")) return fail("That text didn't make sense.");
+    if (text.length > MAX_TEXT) return fail(`Keep it under ${MAX_TEXT.toLocaleString("en")} characters.`);
+    const value = text.trim() || null;
+
+    const result = db.transaction((tx): EditResult => {
+        const row = tx
+            .select({ entry: libraryEntries, localOnly: books.localOnly })
+            .from(libraryEntries)
+            .innerJoin(books, eq(books.id, libraryEntries.bookId))
+            .where(and(eq(libraryEntries.id, entryId), isNull(libraryEntries.deletedAt)))
+            .get();
+        if (!row) return fail("That book isn't in your library anymore.");
+        const current = row.entry[field] || null;
+        if (!sameWriting(current, before || null)) {
+            return fail("This changed while you were editing. Copy your text, reload the page, and try again.");
+        }
+        if (value === current) return { ok: true };
+
+        const save = () => tx.update(libraryEntries).set({ [field]: value }).where(eq(libraryEntries.id, entryId)).run();
+        if (row.localOnly) {
+            save();
+            return { ok: true };
+        }
+
+        const payload = snapshotPayload<HcUserBook>("library_entry", entryId);
+        const theirs = payload ? normalize(field, remoteValue(payload, field)) : null;
+        if (field === "review" && value === null && theirs !== null) return fail(REVIEW_DELETE_MESSAGE);
+        save();
+        if (value === theirs) {
+            // Back to what Hardcover has, so there's nothing left to send.
+            const ids = unsentFor(tx, "library_entry", entryId)
+                .filter((unsent) => unsent.op === "update" && unsent.changedFields.includes(field))
+                .map((unsent) => unsent.id);
+            if (ids.length > 0) {
+                tx.update(syncOutbox).set({ deletedAt: new Date().toISOString() }).where(inArray(syncOutbox.id, ids)).run();
+            }
+        } else {
+            enqueue(tx, "library_entry", entryId, "update", [field], { [field]: current });
+        }
+        return { ok: true };
+    });
+    if (result.ok) refresh();
+    return result;
+}
+
+export async function setReview(entryId: string, text: string, before: string | null): Promise<EditResult> {
+    return saveText(entryId, "review", text, before);
+}
+
+export async function setNotes(entryId: string, text: string, before: string | null): Promise<EditResult> {
+    return saveText(entryId, "notes", text, before);
 }
 
 /** Local only: never touches the outbox or Hardcover. */

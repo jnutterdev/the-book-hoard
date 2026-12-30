@@ -37,7 +37,10 @@ export interface HcUserBook {
     status_id: number | null;
     /** Postgres `numeric`, which can arrive as a string. */
     rating: number | string | null;
+    /** Plain text, with bold and italics dropped. */
     review_raw: string | null;
+    /** The review with its formatting. Missing from snapshots saved before the app asked for it. */
+    review_markdown?: string | null;
     owned: boolean | null;
     privacy_setting_id: number | null;
     private_notes: string | null;
@@ -46,6 +49,11 @@ export interface HcUserBook {
     book: HcBook;
     edition: HcEdition | null;
     user_book_reads: HcRead[];
+}
+
+/** Hardcover's copy of a review, with formatting when it has any. */
+export function remoteReview(entry: Pick<HcUserBook, "review_raw" | "review_markdown">): string | null {
+    return entry.review_markdown || entry.review_raw || null;
 }
 
 export interface HcListBook {
@@ -95,6 +103,7 @@ const LIBRARY_PAGE_QUERY = /* GraphQL */ `
             status_id
             rating
             review_raw
+            review_markdown
             owned
             privacy_setting_id
             private_notes

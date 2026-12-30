@@ -15,7 +15,7 @@ import {
     type SyncedEntity,
 } from "@/db/schema";
 import { HardcoverError } from "@/lib/hardcover/client";
-import type { HcList, HcUserBook } from "@/lib/hardcover/library";
+import { remoteReview, type HcList, type HcUserBook } from "@/lib/hardcover/library";
 import { findUserBookId } from "@/lib/hardcover/lookup";
 import { getMe } from "@/lib/hardcover/me";
 import {
@@ -29,6 +29,7 @@ import {
 } from "@/lib/hardcover/mutations";
 import { log } from "@/lib/log";
 import { enqueue, LONG_TEXT_FIELDS, unsentFor, type Tx } from "@/lib/outbox";
+import { sameWriting } from "./writing";
 
 /** Local field → Hardcover `user_books` field. */
 export const REMOTE_FIELD = {
@@ -78,6 +79,10 @@ export function enablePush(): void {
     db.insert(appMeta).values({ key: PUSH_ENABLED_KEY, value: new Date().toISOString() }).run();
 }
 
+/** Hardcover ignores every way of emptying a review through its API. */
+export const REVIEW_DELETE_MESSAGE =
+    "Hardcover doesn't let apps delete a review. Delete it on Hardcover, then sync.";
+
 type OutboxRow = typeof syncOutbox.$inferSelect;
 type Outcome = "sent" | "waiting";
 
@@ -111,6 +116,26 @@ export function snapshotPayload<T>(entityType: SyncedEntity, localId: string): T
     return row ? (row.payload as T) : null;
 }
 
+/**
+ * Notes what was just sent in Hardcover's last known copy, so edits and
+ * discards before the next pull start from it. The hash stays as it was, so
+ * that pull still takes in Hardcover's own version.
+ */
+function rememberSent(entityType: SyncedEntity, localId: string, sent: object): void {
+    const payload = snapshotPayload<object>(entityType, localId);
+    if (!payload) return;
+    db.update(syncSnapshots)
+        .set({ remotePayload: { ...payload, ...sent } })
+        .where(
+            and(
+                eq(syncSnapshots.source, "hardcover"),
+                eq(syncSnapshots.entityType, entityType),
+                eq(syncSnapshots.entityId, localId),
+            ),
+        )
+        .run();
+}
+
 /** Puts local and remote values in the same shape so they can be compared. */
 export function normalize(field: PushableField, value: unknown): string | number | null {
     if (value === null || value === undefined || value === "") return null;
@@ -122,10 +147,14 @@ export function normalize(field: PushableField, value: unknown): string | number
 }
 
 export function remoteValue(payload: HcUserBook, field: PushableField): unknown {
-    const key = REMOTE_FIELD[field];
-    const source = payload as unknown as Record<string, unknown>;
-    // The pull reads review text as `review_raw`.
-    return key === "review_markdown" ? source.review_raw : source[key];
+    if (field === "review") return remoteReview(payload);
+    return (payload as unknown as Record<string, unknown>)[REMOTE_FIELD[field]];
+}
+
+/** Whether two normalized values mean the same, allowing for how Hardcover tidies reviews. */
+function sameValue(field: PushableField, a: string | number | null, b: string | number | null): boolean {
+    if (field === "review" && typeof a === "string" && typeof b === "string") return sameWriting(a, b);
+    return a === b;
 }
 
 /** True when the row is about a book that lives in this app only. */
@@ -257,8 +286,15 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
             settled[field] = mine;
             continue;
         }
-        if (hasBase && theirs === base) {
-            (changes as Record<string, unknown>)[REMOTE_FIELD[field]] = mine;
+        if (hasBase && sameValue(field, theirs, base ?? null)) {
+            if (field === "review" && mine === null) throw new Error(REVIEW_DELETE_MESSAGE);
+            // Hardcover ignores null for notes; empty text clears them.
+            (changes as Record<string, unknown>)[REMOTE_FIELD[field]] = field === "notes" ? (mine ?? "") : mine;
+            settled[field] = mine;
+            continue;
+        }
+        if (sameValue(field, mine, theirs)) {
+            // It already got there, like when a send worked but its answer was lost.
             settled[field] = mine;
             continue;
         }
@@ -268,6 +304,7 @@ async function pushEntryUpdate(row: OutboxRow, stats: PushStats): Promise<Outcom
 
     if (Object.keys(changes).length > 0) {
         await updateUserBook(userBookId, changes);
+        rememberSent("library_entry", entry.id, changes);
         stats.pushed++;
     }
     finishUpdate(
@@ -316,6 +353,7 @@ async function pushListUpdate(row: OutboxRow, stats: PushStats): Promise<Outcome
 
     if (Object.keys(changes).length > 0) {
         await updateList(hcListId, changes as ListChanges);
+        rememberSent("list", list.id, changes);
         stats.pushed++;
     }
     finishUpdate(
