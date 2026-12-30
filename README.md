@@ -99,6 +99,7 @@ Everything lives outside the repo, in `~/.local/share/the-book-hoard`:
 | Path | What it is |
 |---|---|
 | `book-hoard.db` | Your library. While the app runs, `-wal` and `-shm` files next to it can hold recent changes |
+| `backups/` | A copy of your library from each day you used the app |
 | `logs/` | Warnings and errors, kept for 14 days |
 
 To keep it somewhere else, set one of these in your shell profile, not in Doppler. `pnpm db:migrate` doesn't run through Doppler, so it would use a different database than the app.
@@ -107,30 +108,41 @@ To keep it somewhere else, set one of these in your shell profile, not in Dopple
 |---|---|
 | `BOOK_HOARD_DATA_DIR` | Moves the whole folder |
 | `DATABASE_PATH` | Moves only the database file |
+| `BOOK_HOARD_BACKUP_DIR` | Moves only the daily backups |
 | `XDG_DATA_HOME` | Replaces `~/.local/share` |
 
-### Backing up
+### Backups
 
-Stop the app first, then copy the whole folder:
+The app saves a copy of your library once a day while you're using it, and keeps the 14 most recent in `backups/`. The Sync page shows when the last one was made.
+
+The first copy of the day is made when the app starts, so what you add later that day is in the next one. For a copy right now, stop the app and copy the whole folder:
 
 ```bash
 cp -R ~/.local/share/the-book-hoard ~/book-hoard-backup-$(date +%Y-%m-%d)
 ```
 
+These copies are on the same computer as your library. To keep them somewhere safer, set `BOOK_HOARD_BACKUP_DIR` in your shell profile to a folder on another drive, or one that syncs to the cloud. On a Mac, this uses iCloud Drive:
+
+```bash
+export BOOK_HOARD_BACKUP_DIR="$HOME/Library/Mobile Documents/com~apple~CloudDocs/book-hoard-backups"
+```
+
+Only backups belong in a synced folder. The library itself can be damaged there while the app is running.
+
 Hardcover isn't a full backup. Hidden books and lists, lists you made here, books kept here only, and imported read dates exist only in this folder.
 
 ### Restoring
 
-Stop the app. Move the current folder aside instead of deleting it:
+Stop the app. Move the current library aside, including the `-wal` and `-shm` files, which would damage the restored one:
 
 ```bash
-mv ~/.local/share/the-book-hoard ~/.local/share/the-book-hoard-old
+mkdir ~/book-hoard-old && mv ~/.local/share/the-book-hoard/book-hoard.db* ~/book-hoard-old/
 ```
 
-Copy the backup into its place, using your backup's date:
+Copy a backup into its place, using the date you want:
 
 ```bash
-cp -R ~/book-hoard-backup-2026-01-31 ~/.local/share/the-book-hoard
+cp ~/.local/share/the-book-hoard/backups/2026-01-31.db ~/.local/share/the-book-hoard/book-hoard.db
 ```
 
 Run `pnpm db:migrate` before starting the app, in case the backup is older than the code.

@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type Database from "better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { afterAll, afterEach, beforeEach, vi } from "vitest";
 import { RateLimiter } from "@/lib/hardcover/rate-limiter";
@@ -21,7 +20,7 @@ const newLimiter = (): RateLimiter => new RateLimiter(1_000_000, 1_000_000);
 const limiter = (limiterHolder.hardcoverLimiter = newLimiter());
 
 const { db } = await import("@/db/client");
-const client = (db as typeof db & { $client: Database.Database }).$client;
+const client = db.$client;
 if (client.name !== process.env.DATABASE_PATH) throw new Error(`Tests opened the wrong database: ${client.name}`);
 migrate(db, { migrationsFolder: "./drizzle" });
 
