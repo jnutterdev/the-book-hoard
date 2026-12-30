@@ -4,12 +4,16 @@
  * then clears both. Refuses books that already have either one.
  *
  *   pnpm check:review-format <Hardcover book URL, slug, or id>
+ *
+ * Without a book, or with one that isn't in the library, it suggests some that would work.
  */
 import { createInterface } from "node:readline/promises";
 
 const ENDPOINT = "https://api.hardcover.app/v1/graphql";
 const READ_TRIES = 5;
 const READ_WAIT_MS = 1500;
+const LIBRARY_PAGE = 200;
+const MAX_SUGGESTIONS = 5;
 
 const TEST_REVIEW = [
     "Test review from The Book Hoard. It will be removed in a moment.",
@@ -38,9 +42,51 @@ async function request(query, variables) {
     return body.data;
 }
 
-function parseBook(argument) {
-    const slug = /\/books\/([^/?#]+)/.exec(argument)?.[1] ?? argument;
-    return /^\d+$/.test(slug) ? { id: { _eq: Number(slug) } } : { slug: { _eq: slug } };
+async function fetchLibrary(userId) {
+    const entries = [];
+    for (let offset = 0; ; offset += LIBRARY_PAGE) {
+        const data = await request(
+            `query Library($userId: Int!, $limit: Int!, $offset: Int!) {
+                user_books(where: { user_id: { _eq: $userId } }, order_by: { id: asc }, limit: $limit, offset: $offset) {
+                    id review_raw private_notes book { id title slug }
+                }
+            }`,
+            { userId, limit: LIBRARY_PAGE, offset },
+        );
+        entries.push(...data.user_books);
+        if (data.user_books.length < LIBRARY_PAGE) return entries;
+    }
+}
+
+const isBlank = (entry) => !entry.review_raw && !entry.private_notes;
+const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+function describe({ book }) {
+    return `  ${book.title}\n    pnpm check:review-format ${book.slug ? `https://hardcover.app/books/${book.slug}` : book.id}`;
+}
+
+/** Explains what's in the library when the given book isn't, with books that would work. */
+function explainMissing(library, wanted) {
+    const lines = [];
+    if (library.length === 0) {
+        return "This API key's Hardcover account has no books in its library. Is the key from the right account?";
+    }
+    if (wanted) {
+        lines.push(`None of the ${library.length} books in this Hardcover library has the address or id "${wanted}".`);
+        const words = plain(wanted);
+        const similar = library.filter(({ book }) => plain(book.title).includes(words) || (book.slug && plain(book.slug).includes(words)));
+        if (similar.length > 0) {
+            lines.push("", "Did you mean one of these?");
+            for (const entry of similar.slice(0, MAX_SUGGESTIONS)) {
+                lines.push(describe(entry) + (isBlank(entry) ? "" : "\n    (has a review or notes, so it can't be used)"));
+            }
+            if (similar.some(isBlank)) return lines.join("\n");
+        }
+    }
+    const usable = library.filter(isBlank).slice(-MAX_SUGGESTIONS);
+    if (usable.length === 0) lines.push("", "Every book in the library already has a review or notes. Add a new one to test with.");
+    else lines.push("", "These are in your library with no review or notes, so any of them would work:", ...usable.map(describe));
+    return lines.join("\n").trim();
 }
 
 /** Every plain review column Hardcover has, to see which one matches what was sent. */
@@ -109,26 +155,20 @@ async function clear(id) {
 }
 
 async function main() {
-    const argument = process.argv[2];
-    if (!argument) throw new Error("Which book? Run: pnpm check:review-format <Hardcover book URL, slug, or id>");
+    const wanted = (/\/books\/([^/?#]+)/.exec(process.argv[2] ?? "")?.[1] ?? process.argv[2] ?? "").trim();
     if (!token) throw new Error("HARDCOVER_API_KEY isn't set. Run this through pnpm so Doppler can provide it.");
 
     const me = (await request("query Me { me { id } }")).me[0];
     if (!me) throw new Error("Hardcover didn't recognize the API key");
 
-    const found = await request(
-        `query FindEntry($where: user_books_bool_exp!) {
-            user_books(where: $where, limit: 2) { id review_raw private_notes book { title } }
-        }`,
-        { where: { user_id: { _eq: me.id }, book: parseBook(argument) } },
-    );
-    if (found.user_books.length !== 1) {
-        throw new Error("Couldn't find exactly one entry for that book in your Hardcover library");
+    const library = await fetchLibrary(me.id);
+    const matches = library.filter(({ book }) => wanted && (book.slug === wanted || String(book.id) === wanted));
+    if (matches.length === 0) throw new Error(explainMissing(library, wanted));
+    if (!matches.every(isBlank)) {
+        throw new Error(`"${matches[0].book.title}" already has a review or notes. Pick one with neither, so nothing real is at risk.`);
     }
-    const [entry] = found.user_books;
-    if (entry.review_raw || entry.private_notes) {
-        throw new Error(`"${entry.book.title}" already has a review or notes. Pick one with neither, so nothing real is at risk.`);
-    }
+    if (matches.length > 1) console.log(`This book is in your library ${matches.length} times. Using the first one.`);
+    const [entry] = matches;
 
     console.log(`Book: ${entry.book.title}`);
     console.log("This posts a test review and note on your real Hardcover account, then removes them.");
