@@ -16,7 +16,7 @@ import {
     type ReadingStatus,
     type SyncedEntity,
 } from "@/db/schema";
-import type { HcBook, HcEdition, HcList, HcUserBook } from "@/lib/hardcover/library";
+import { remoteReview, type HcBook, type HcEdition, type HcList, type HcUserBook } from "@/lib/hardcover/library";
 import { positionKey } from "@/lib/list-membership";
 import { pendingEntityIds, pendingFields, type Tx } from "@/lib/outbox";
 
@@ -169,7 +169,7 @@ export function applyUserBook(tx: Tx, remote: HcUserBook): boolean {
         editionId,
         status: toStatus(remote.status_id),
         rating: toRating(remote.rating),
-        review: remote.review_raw,
+        review: remoteReview(remote),
         owned: remote.owned ?? false,
         privacy: remote.privacy_setting_id,
         notes: remote.private_notes,

@@ -29,6 +29,14 @@ describe("discard", () => {
         expect(hardcover.mutations).toEqual([]);
     });
 
+    it("goes back to what was just sent, not to what came before it", async () => {
+        await setRating(entry(1).id, 4);
+        await syncOk();
+        await setRating(entry(1).id, 5);
+        discardOutboxRow(outbox()[0].id);
+        expect(entry(1).rating).toBe(4);
+    });
+
     it("undoes a list add", async () => {
         await setOnList(entry(1).bookId, localId("list", 50), true);
         discardOutboxRow(outbox()[0].id);

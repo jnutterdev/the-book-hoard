@@ -24,10 +24,18 @@ function makeBook(id: number): HcBook {
     };
 }
 
+/** Rewrites a review the way the real Hardcover did when this was checked in December 2026. */
+function tidyReview(text: string): string {
+    return text
+        .replace(/"([^"]*)"/g, "“$1”")
+        .replace(/'/g, "’")
+        .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "_$1_");
+}
+
 /**
  * An in-memory Hardcover that answers the queries and mutations sync uses, and
- * keeps what's written to it. Assumes review text comes back exactly as sent,
- * which still has to be checked against the real API.
+ * keeps what's written to it. Like the real one, it tidies review formatting,
+ * won't empty a review, and ignores null for private notes.
  */
 export class FakeHardcover {
     readonly userBooks = new Map<number, HcUserBook>();
@@ -69,13 +77,15 @@ export class FakeHardcover {
             user_book_reads: [],
             ...values,
         };
+        entry.review_markdown ??= entry.review_raw;
         this.userBooks.set(id, entry);
         return entry;
     }
 
     /** Someone changing an entry on hardcover.app. */
     editUserBook(id: number, values: Partial<HcUserBook>): void {
-        Object.assign(this.require(this.userBooks, id), values, { updated_at: new Date().toISOString() });
+        const review = "review_raw" in values ? { review_markdown: values.review_raw } : {};
+        Object.assign(this.require(this.userBooks, id), review, values, { updated_at: new Date().toISOString() });
     }
 
     addList(id: number, bookIds: number[] = [], values: Partial<HcList> = {}): HcList {
@@ -139,9 +149,13 @@ export class FakeHardcover {
             case "UserBookForBook":
                 return { user_books: [...this.userBooks.values()].filter((entry) => entry.book.id === variables.bookId) };
             case "UpdateUserBook": {
-                const { review_markdown, ...rest } = object;
-                const review = review_markdown === undefined ? {} : { review_raw: review_markdown };
-                this.editUserBook(id, { ...rest, ...review } as Partial<HcUserBook>);
+                const { review_markdown: text, private_notes: notes, ...rest } = object;
+                const review = text ? tidyReview(String(text)) : null;
+                this.editUserBook(id, {
+                    ...rest,
+                    ...(review ? { review_raw: review.replace(/\*\*|_/g, ""), review_markdown: review } : {}),
+                    ...(typeof notes === "string" ? { private_notes: notes } : {}),
+                } as Partial<HcUserBook>);
                 return { update_user_book: { id, error: null } };
             }
             case "InsertUserBook": {

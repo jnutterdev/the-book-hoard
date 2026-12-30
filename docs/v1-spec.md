@@ -9,8 +9,8 @@
 | # | Work | Why it's in v1 |
 |---|---|---|
 | 1 | Test setup and sync tests | Sync writes to a real Hardcover account and has no tests |
-| 2 | Outbox fixes | Done, except the live format check. Without these, sync could lose edits |
-| 3 | Review and notes editor | Text syncs down but can't be seen or edited |
+| 2 | Outbox fixes | Done. Without these, sync could lose edits |
+| 3 | Review and notes editor (done) | Text syncs down but can't be seen or edited |
 | 4 | Library search (done) | Tabs, sorting, and pages don't find one book quickly |
 | 5 | README (done) | It was still the Next.js boilerplate |
 
@@ -77,19 +77,25 @@ The section 1 tests found these. `src/lib/sync/queue.test.ts` covers each one.
 
 No schema change.
 
-### Check against Hardcover before building the editor
+### How Hardcover handles reviews and notes
 
-The app reads `review_raw` but writes `review_markdown`. If Hardcover returns the text in a different form than it was sent, every later edit could raise a false conflict, or formatting could be lost.
+Checked against the live API in December 2026, with a test review that has since been removed.
 
-Test with one book John picks: send a review with a paragraph break, bold text, and a list, then pull it back and compare. If they differ, settle on one format before building section 3. This writes to the live account, so John approves it first.
+- `review_raw` drops bold and italics. `review_markdown` keeps them, so pulls read that, falling back to `review_raw`.
+- It tidies what it's sent: straight quotes become curly, and `*italic*` becomes `_italic_`. `sameWriting` treats those as the same text, so our own reviews don't raise conflicts.
+- A review can't be emptied through the API. Empty text, null, and a null `review_slate` are all ignored.
+- Private notes come back exactly as sent. Null is ignored, but empty text clears them.
 
-## 3. Review and notes editor
+The first sync after this update is a full one, to fetch formatting for books pulled earlier.
+
+## 3. Review and notes editor (done)
 
 On `/books/[id]`, above Reads, for books with a library entry:
 
 - **Review** and **Private notes** sections, each showing its text or an "Add" button.
 - Edit opens a textarea with Save and Cancel. No autosave, unlike status and rating.
-- Saving empty text clears the field.
+- Saving empty text clears notes, or a review that was never sent. For a review that's on Hardcover, it says to delete it there.
+- If a sync changed the text while the editor was open, saving is refused instead of overwriting it.
 - A failed save keeps what was typed and shows the error.
 - After saving: "Saved here. Approve it on the Sync page to send it." Here-only books just say "Saved here."
 - Plain text display with line breaks kept. No Markdown rendering in v1.
@@ -118,7 +124,7 @@ Filter the rows in memory, before sorting and paging. The page already loads the
 ## Order
 
 1. Tests around how sync behaves today
-2. Outbox fixes, plus the Hardcover format check
+2. Outbox fixes, plus checking how Hardcover handles reviews
 3. Review and notes editor
 4. Library search (independent, can move earlier)
 5. README
@@ -137,4 +143,4 @@ One branch and pull request per step, since `main` requires pull requests.
 ## Open questions
 
 1. Should private notes need approval too? The code holds both today. Default: keep it.
-2. Which book can be used for the Hardcover format check?
+2. Does Hardcover ignore null for ratings, as it does for notes? If so, clearing a rating here never reaches Hardcover.
