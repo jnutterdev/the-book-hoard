@@ -13,7 +13,7 @@ A personal library app that runs on your own computer and stays in sync with [Ha
 
 Reading dates and progress come from Hardcover. Log them there and they show up here after a sync.
 
-It has no login, so anyone who can open it can change your library. Keep it on your own computer or a network you trust.
+It has no login of its own, so anyone who can open it can change your library. Keep it on your own computer or a network you trust, or [put a login in front of it](#using-it-from-anywhere).
 
 ## Setup
 
@@ -92,6 +92,127 @@ pnpm db:migrate
 
 Running `pnpm db:migrate` when there's nothing new is harmless.
 
+## Using it from anywhere
+
+The app can run on an always-on Linux computer at home, with [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/) giving it a web address and [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) asking for a login first. The domain's DNS has to be on Cloudflare. Hosts that don't keep files, like Vercel, won't work, because the library is a file on disk.
+
+Replace `YOU`, `SERVER`, `TUNNEL`, and `books.example.com` with your own.
+
+### Set up the server
+
+Clone the repo to `~/the-book-hoard`, then run `pnpm install` and `doppler setup` in it.
+
+**If you already have a library, copy it over before you build.** Building creates an empty one if there isn't one yet. Stop the app on the old computer, then run this there:
+
+```bash
+scp -r ~/.local/share/the-book-hoard YOU@SERVER:.local/share/
+```
+
+Back on the server:
+
+```bash
+pnpm db:migrate
+```
+
+```bash
+pnpm build
+```
+
+From then on, only use the server's copy. Two copies don't share changes.
+
+### Start it on boot
+
+Create `/etc/systemd/system/book-hoard.service`. `command -v node` and `command -v doppler` print the paths to use:
+
+```ini
+[Unit]
+Description=The Book Hoard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=YOU
+WorkingDirectory=/home/YOU/the-book-hoard
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/doppler run -- /PATH/TO/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=10
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`-H 127.0.0.1` means only the server itself can reach the app, so nobody on your network can skip the login. If Node came from nvm, its path includes the version, so update this file when you change versions.
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now book-hoard
+```
+
+To check it before it has a web address, run this on another computer and open <http://localhost:3001>:
+
+```bash
+ssh -L 3001:127.0.0.1:3000 YOU@SERVER
+```
+
+If it doesn't load, look at its log on the server:
+
+```bash
+sudo journalctl -u book-hoard -n 40 --no-pager
+```
+
+### Add the login and the address
+
+**Set up the login first.** Without it, the address is open to everyone.
+
+1. In Cloudflare's Zero Trust dashboard, add a self-hosted Access application for exactly `books.example.com`, with no path. Give it one **Allow** policy that includes only your email. A wildcard would put the login in front of your other subdomains too.
+2. In the tunnel's config file, usually `/etc/cloudflared/config.yml`, add the app above the last rule. One tunnel can serve several addresses:
+
+    ```yaml
+    ingress:
+      - hostname: books.example.com
+        service: http://127.0.0.1:3000
+      - service: http_status:404
+    ```
+
+3. Restart the tunnel:
+
+    ```bash
+    sudo systemctl restart cloudflared
+    ```
+
+4. Create the DNS record. This is what makes the address live:
+
+    ```bash
+    cloudflared tunnel route dns TUNNEL books.example.com
+    ```
+
+5. Check that the login is in front:
+
+    ```bash
+    curl -sI https://books.example.com/library | grep -iE '^(HTTP|location)'
+    ```
+
+    It should show a `302` to `cloudflareaccess.com`. If it shows `200`, your library is public. Stop the app with `sudo systemctl stop book-hoard` and fix the Access application.
+
+### Updating the server
+
+```bash
+cd ~/the-book-hoard && git pull --ff-only && pnpm install && pnpm build
+```
+
+If that works:
+
+```bash
+sudo systemctl stop book-hoard && pnpm db:migrate && sudo systemctl start book-hoard
+```
+
+Backups are saved on the server, so copy them to another computer now and then:
+
+```bash
+scp -r YOU@SERVER:.local/share/the-book-hoard/backups ~/book-hoard-backups
+```
+
 ## Your data
 
 Everything lives outside the repo, in `~/.local/share/the-book-hoard`:
@@ -133,7 +254,7 @@ Hardcover isn't a full backup. Hidden books and lists, lists you made here, book
 
 ### Restoring
 
-Stop the app. Move the current library aside, including the `-wal` and `-shm` files, which would damage the restored one:
+Stop the app (on a server, `sudo systemctl stop book-hoard`). Move the current library aside, including the `-wal` and `-shm` files, which would damage the restored one:
 
 ```bash
 mkdir ~/book-hoard-old && mv ~/.local/share/the-book-hoard/book-hoard.db* ~/book-hoard-old/
