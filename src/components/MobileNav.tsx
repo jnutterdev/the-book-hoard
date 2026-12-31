@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-
-export interface NavItem {
-    href: string;
-    label: string;
-}
+import { isCurrent, NAV } from "@/lib/nav";
 
 const BUTTON =
-    "flex size-9 items-center justify-center border border-brand-line-strong text-brand-text hover:bg-brand-surface";
+    "flex size-10 items-center justify-center border border-brand-line-strong text-brand-text hover:bg-brand-surface";
 
 function MenuIcon({ open }: { open: boolean }) {
     return (
@@ -34,12 +30,8 @@ export function MobileNavFallback() {
     );
 }
 
-function isCurrent(pathname: string, href: string): boolean {
-    return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
-
 /** The menu button and drop-down for small screens. Closes on navigation and Escape. */
-export function MobileNav({ items }: { items: readonly NavItem[] }) {
+export function MobileNav() {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
     const [openedOn, setOpenedOn] = useState(pathname);
@@ -75,10 +67,10 @@ export function MobileNav({ items }: { items: readonly NavItem[] }) {
                 <nav
                     id="mobile-nav"
                     aria-label="Main"
-                    className="absolute inset-x-0 top-full z-30 border-b border-brand-line bg-brand-surface px-6 py-2 shadow-xl"
+                    className="absolute inset-x-0 top-full z-30 border-b border-brand-line bg-brand-surface gutter py-2 shadow-xl"
                 >
                     <ul className="flex flex-col">
-                        {items.map((item) => (
+                        {NAV.map((item) => (
                             <li key={item.href}>
                                 <Link
                                     href={item.href}

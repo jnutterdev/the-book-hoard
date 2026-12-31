@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { BookCover } from "@/components/ui/BookCover";
+import { listFacts } from "@/lib/list-facts";
 import type { ListSummary } from "@/lib/lists";
-
-const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** A list as a card: a fan of its newest covers, its name and size. */
 export function ListCard({ list }: { list: ListSummary }) {
@@ -29,8 +28,7 @@ export function ListCard({ list }: { list: ListSummary }) {
             <div className="min-w-0">
                 <p className="truncate font-bold group-hover:text-brand-accent">{list.name}</p>
                 <p className="text-sm text-brand-muted">
-                    {list.count} {list.count === 1 ? "book" : "books"}
-                    {list.lastAddedAt ? ` · last added ${DATE.format(new Date(list.lastAddedAt))}` : ""}
+                    {listFacts(list)}
                 </p>
             </div>
         </Link>

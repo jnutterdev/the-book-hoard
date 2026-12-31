@@ -1,39 +1,31 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { MainNav, MainNavFallback } from "./MainNav";
 import { MobileNav, MobileNavFallback } from "./MobileNav";
 import { SyncPanel } from "./SyncPanel";
 
-const NAV = [
-    { href: "/", label: "Home" },
-    { href: "/library", label: "Library" },
-    { href: "/lists", label: "Lists" },
-    { href: "/import", label: "Import" },
-    { href: "/sync", label: "Sync" },
-] as const;
-
 export function SiteHeader() {
     return (
-        <header className="relative border-b border-brand-line bg-brand-ground">
-            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 px-6 py-3">
+        <header className="relative z-20">
+            <div className="gutter flex flex-wrap items-center gap-2 py-3 sm:gap-x-3 md:py-4">
                 <div className="flex items-center gap-6">
                     <Link href="/" className="flex shrink-0 items-center gap-2 font-heading text-lg leading-none font-semibold sm:gap-2.5 sm:text-2xl">
                         <Image src="/art/griffin-logo.png" alt="" width={44} height={44} unoptimized className="size-10 border border-brand-text sm:size-11" />
-                        <span className="max-[374px]:sr-only">The Book Hoard</span>
+                        <span className="flex flex-col gap-1 max-[374px]:sr-only">
+                            The Book Hoard
+                            <span className="hidden font-sans text-xs leading-none font-normal lg:block">A very organized pile</span>
+                        </span>
                     </Link>
-                    <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-                        {NAV.map((item) => (
-                            <Link key={item.href} href={item.href} className="text-brand-muted hover:text-brand-text">
-                                {item.label}
-                            </Link>
-                        ))}
-                    </nav>
+                    <Suspense fallback={<MainNavFallback />}>
+                        <MainNav />
+                    </Suspense>
                 </div>
                 <Suspense fallback={<div className="flex-1" />}>
                     <SyncPanel />
                 </Suspense>
                 <Suspense fallback={<MobileNavFallback />}>
-                    <MobileNav items={NAV} />
+                    <MobileNav />
                 </Suspense>
             </div>
         </header>

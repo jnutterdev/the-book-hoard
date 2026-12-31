@@ -6,14 +6,19 @@ import { Pager } from "@/components/library/Pager";
 import { SearchBox } from "@/components/library/SearchBox";
 import { SortLinks } from "@/components/library/SortLinks";
 import { ListCard } from "@/components/lists/ListCard";
+import { ListRow } from "@/components/lists/ListRow";
 import { SwitchDemo } from "@/components/pattern-lib/SwitchDemo";
 import { Band, type BandTone } from "@/components/ui/Band";
 import { BookCover } from "@/components/ui/BookCover";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { MatchCover } from "@/components/ui/MatchCover";
+import { Print } from "@/components/ui/Print";
 import { StatusChip } from "@/components/ui/StatusChip";
 import {
+    BAND_TITLE,
     CARD,
+    HERO_TITLE,
+    INK_BUTTON,
     INPUT,
     LINK,
     OPTION,
@@ -21,6 +26,7 @@ import {
     PAGE_TITLE,
     PRIMARY,
     PRIMARY_SMALL,
+    RED_BUTTON,
     SECONDARY,
     SECONDARY_SMALL,
     SECONDARY_TINY,
@@ -34,6 +40,7 @@ import { DEFAULT_SORT } from "@/lib/library-sort";
 import type { ListSummary } from "@/lib/lists";
 import { paginate } from "@/lib/pagination";
 import { parsePalette } from "@/lib/palette";
+import type { PrintName } from "@/lib/prints";
 import { STATUS_ORDER } from "@/lib/reading-status";
 
 export const metadata: Metadata = {
@@ -92,10 +99,17 @@ const LIST: ListSummary = {
     newest: ROWS,
 };
 
+const LARGE_PRINTS: [PrintName, string][] = [
+    ["jerome", "bg-brand-ground"],
+    ["erasmus", "bg-brand-moss"],
+    ["griffin", "bg-brand-sand"],
+    ["michael", "bg-brand-text"],
+];
+
 const COVER_DEMOS = [
     ["table", "Tables, 40×60"],
     ["card", "List cards, 64×96"],
-    ["strip", "Newly hoarded, 96×144"],
+    ["strip", "Newly hoarded, 176×264"],
     ["page", "Book page, 176×264"],
 ] as const;
 
@@ -163,8 +177,9 @@ export default function PatternLibrary() {
             <Section id="type" title="Type">
                 <Demo name="Grenze" where="--font-heading, 500 and 600">
                     <p className="font-heading text-8xl leading-none font-medium">Aa</p>
+                    <p className={HERO_TITLE}>Home title, 48 to 96px</p>
                     <p className={PAGE_TITLE}>Page title, 48px</p>
-                    <p className="font-heading text-4xl leading-none font-semibold">Band heading, 36px</p>
+                    <p className={BAND_TITLE}>Band heading, 48 to 72px</p>
                     <p className={SECTION_TITLE}>Section title, 24px</p>
                 </Demo>
                 <Demo name="Hanken Grotesk" where="--font-sans, 400, 500, 600, and 700">
@@ -213,6 +228,8 @@ export default function PatternLibrary() {
                         <button type="button" className={SECONDARY_SMALL}>Secondary, small</button>
                         <button type="button" className={SECONDARY_TINY}>Tiny</button>
                         <button type="button" className={PRIMARY} disabled>Turned off</button>
+                        <button type="button" className={RED_BUTTON}>Home only</button>
+                        <button type="button" className={INK_BUTTON}>Moss and sand bands</button>
                     </div>
                 </Demo>
                 <Demo name="Status chips" where="Library, ranked lists">
@@ -244,13 +261,18 @@ export default function PatternLibrary() {
                 <Demo name="Error" where="under the thing that went wrong">
                     <ErrorText>Lorem ipsum didn&rsquo;t save. Try again.</ErrorText>
                 </Demo>
-                <Demo name="Card" where="Home, Sync, Import, and book pages">
+                <Demo name="Card" where="Sync, Import, and book pages">
                     <div className={`flex flex-col gap-2 p-5 ${CARD}`}>
                         <h3 className={SECTION_TITLE}>Lorem ipsum</h3>
                         <p className="text-brand-soft">Dolor sit amet, consectetur adipiscing elit.</p>
                     </div>
                 </Demo>
-                <Demo name="List card" where="Home, Lists">
+                <Demo name="List row" where="Home">
+                    <div className="max-w-140">
+                        <ListRow list={LIST} />
+                    </div>
+                </Demo>
+                <Demo name="List card" where="Lists">
                     <div className="max-w-xs">
                         <ListCard list={LIST} />
                     </div>
@@ -282,6 +304,15 @@ export default function PatternLibrary() {
                     <div className="flex flex-wrap gap-3">
                         {PRINT_BOOKS.map((book) => (
                             <BookCover key={book.bookId} book={book} size="strip" />
+                        ))}
+                    </div>
+                </Demo>
+                <Demo name="Large prints" where="Home and the footer. Phones get their own cuts">
+                    <div className="grid items-end gap-4 sm:grid-cols-2">
+                        {LARGE_PRINTS.map(([name, tone]) => (
+                            <div key={name} className={tone}>
+                                <Print name={name} alt="" className="h-auto w-full" />
+                            </div>
                         ))}
                     </div>
                 </Demo>

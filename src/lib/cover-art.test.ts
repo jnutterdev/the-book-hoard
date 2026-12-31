@@ -31,7 +31,7 @@ describe("coverArt", () => {
 
     it("has a file for every print at every size", () => {
         const widths = [...readFileSync("src/components/ui/BookCover.tsx", "utf8").matchAll(/width: (\d+)/g)].map(([, width]) => width);
-        expect(widths).toHaveLength(4);
+        expect(new Set(widths).size).toBe(3);
         for (const print of COVER_PRINTS) {
             for (const width of widths) {
                 expect(existsSync(`public/art/covers/${print}-${width}.webp`), `${print}-${width}`).toBe(true);
