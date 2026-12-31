@@ -14,11 +14,11 @@ import {
     type ImportActionResult,
 } from "@/app/actions/import";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { PRIMARY_SMALL, SECONDARY_SMALL } from "@/components/ui/styles";
+import { INPUT, PRIMARY, SECONDARY } from "@/components/ui/styles";
 import type { ImportChoice } from "@/db/schema";
 import type { DiffField } from "@/lib/import/plan";
 
-const LINK = "text-xs text-brand-muted hover:text-brand-text hover:underline disabled:opacity-50";
+const QUIET_LINK = "min-h-6 text-sm text-brand-soft underline underline-offset-4 hover:text-brand-text hover:decoration-2 disabled:opacity-50";
 
 function useAction() {
     const [pending, startTransition] = useTransition();
@@ -34,11 +34,11 @@ function useAction() {
 export function PickButton({ rowId, hcBookId }: { rowId: string; hcBookId: number }) {
     const { pending, error, run } = useAction();
     return (
-        <div className="flex flex-col items-end gap-1">
-            <button type="button" disabled={pending} className={PRIMARY_SMALL} onClick={() => run(() => pickMatch(rowId, hcBookId))}>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+            <button type="button" disabled={pending} className={PRIMARY} onClick={() => run(() => pickMatch(rowId, hcBookId))}>
                 This one
             </button>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText className="max-w-40 text-sm">{error}</ErrorText>
         </div>
     );
 }
@@ -60,16 +60,16 @@ export function ReviewTools({ rowId, defaultQuery }: { rowId: string; defaultQue
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     aria-label="Search Hardcover"
-                    className="min-w-0 flex-1 border border-brand-line-strong bg-brand-surface px-3 py-1 text-sm"
+                    className={`flex-1 basis-60 ${INPUT}`}
                 />
-                <button type="submit" disabled={pending} className={SECONDARY_SMALL}>
+                <button type="submit" disabled={pending} className={SECONDARY}>
                     {pending ? "Searching…" : "Search again"}
                 </button>
-                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => skipImportRow(rowId))}>
+                <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => skipImportRow(rowId))}>
                     Skip
                 </button>
             </form>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }
@@ -78,10 +78,10 @@ export function NotThisBook({ rowId }: { rowId: string }) {
     const { pending, error, run } = useAction();
     return (
         <span className="flex flex-col items-end">
-            <button type="button" disabled={pending} className={LINK} onClick={() => run(() => sendBackToReview(rowId))}>
+            <button type="button" disabled={pending} className={QUIET_LINK} onClick={() => run(() => sendBackToReview(rowId))}>
                 Wrong book?
             </button>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText>{error}</ErrorText>
         </span>
     );
 }
@@ -106,13 +106,11 @@ export function SidePicker({
             disabled={pending}
             aria-pressed={choice === value}
             onClick={() => run(() => chooseSide(rowId, field, value))}
-            className={
-                choice === value
-                    ? "border-2 border-brand-accent bg-brand-accent/10 px-3 py-1 text-left text-sm"
-                    : "border-2 border-brand-line px-3 py-1 text-left text-sm hover:border-brand-line-strong"
-            }
+            className={`min-h-11 border border-brand-text px-4 py-1.5 text-left transition-colors ${
+                choice === value ? "bg-brand-text text-brand-surface" : "bg-brand-surface hover:bg-brand-ground"
+            }`}
         >
-            <span className="block text-xs text-brand-muted">{source}</span>
+            <span className="block text-sm">{source}</span>
             {label}
         </button>
     );
@@ -122,7 +120,7 @@ export function SidePicker({
                 {option("import", importLabel, "StoryGraph")}
                 {option("current", currentLabel, "Keep current")}
             </div>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }
@@ -131,13 +129,13 @@ export function ChooseAll({ importId }: { importId: string }) {
     const { pending, error, run } = useAction();
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => chooseAll(importId, "import"))}>
+            <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => chooseAll(importId, "import"))}>
                 StoryGraph for all
             </button>
-            <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => chooseAll(importId, "current"))}>
+            <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => chooseAll(importId, "current"))}>
                 Keep current for all
             </button>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }
@@ -146,6 +144,7 @@ export function CommitBar({ importId, ready, blocker }: { importId: string; read
     const router = useRouter();
     const [pending, startTransition] = useTransition();
     const [message, setMessage] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     return (
         <div className="flex flex-col gap-2">
@@ -153,14 +152,15 @@ export function CommitBar({ importId, ready, blocker }: { importId: string; read
                 <button
                     type="button"
                     disabled={!ready || pending}
-                    className={PRIMARY_SMALL}
+                    className={PRIMARY}
                     onClick={() =>
                         startTransition(async () => {
                             const result = await commitStoryGraphImport(importId);
                             if (!result.ok) {
-                                setMessage(result.error);
+                                setError(result.error);
                                 return;
                             }
+                            setError(null);
                             const { addedToLibrary, updated, ownedAdded, readsSaved } = result.summary;
                             setMessage(
                                 `Imported: ${addedToLibrary} added to the library, ${updated} updated, ${ownedAdded} added to Owned, ${readsSaved} read dates saved. They go to Hardcover on the next sync.`,
@@ -173,20 +173,21 @@ export function CommitBar({ importId, ready, blocker }: { importId: string; read
                 <button
                     type="button"
                     disabled={pending}
-                    className={SECONDARY_SMALL}
+                    className={SECONDARY}
                     onClick={() =>
                         startTransition(async () => {
                             const result = await discardStoryGraphImport(importId);
                             if (result.ok) router.push("/import");
-                            else setMessage(result.error);
+                            else setError(result.error);
                         })
                     }
                 >
                     Discard
                 </button>
-                {blocker ? <span className="text-sm text-brand-muted">{blocker}</span> : null}
+                {blocker ? <span className="text-brand-soft">{blocker}</span> : null}
             </div>
-            {message ? <p className="text-sm text-brand-soft">{message}</p> : null}
+            {message ? <p>{message}</p> : null}
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }

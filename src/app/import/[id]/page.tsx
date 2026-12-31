@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { MatchCover } from "@/components/ui/MatchCover";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
+import { Band } from "@/components/ui/Band";
+import { PageBand } from "@/components/ui/PageBand";
+import { Section } from "@/components/ui/Section";
+import { BAND_LINK, BAND_TITLE, LINK, ROW, ROW_LIST, ROW_TITLE } from "@/components/ui/styles";
 import type { ImportCandidate, ParsedImportRow, ReadingStatus } from "@/db/schema";
 import {
     ChooseAll,
@@ -50,27 +53,21 @@ function rowLine(parsed: ParsedImportRow): string {
         .join(" · ");
 }
 
-function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
-    return (
-        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-4">
-            <div>
-                <h2 className={SECTION_TITLE}>{title}</h2>
-                {hint ? <p className="text-sm text-brand-muted">{hint}</p> : null}
-            </div>
-            {children}
-        </section>
-    );
-}
-
 function Rows({ children }: { children: ReactNode }) {
-    return <ul className="flex flex-col gap-3">{children}</ul>;
+    return <ul className={ROW_LIST}>{children}</ul>;
 }
 
 function Row({ children }: { children: ReactNode }) {
+    return <li className={ROW}>{children}</li>;
+}
+
+/** Books that need nothing from anyone, folded away. */
+function Folded({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <li className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0">
-            {children}
-        </li>
+        <details className="border-y border-brand-text/40 py-3">
+            <summary className="cursor-pointer py-1 text-lg font-semibold">{title}</summary>
+            <ul className="mt-3 flex flex-col gap-2 pb-2">{children}</ul>
+        </details>
     );
 }
 
@@ -78,20 +75,20 @@ function MatchedBook({ plan, detail, editable }: { plan: RowPlan; detail?: React
     const match = plan.match;
     const renamed = match && match.title.trim().toLowerCase() !== plan.parsed.title.trim().toLowerCase();
     return (
-        <div className="flex min-w-0 flex-1 gap-3">
+        <div className="flex min-w-0 flex-1 gap-4">
             <MatchCover url={hardcoverImage(match?.imageUrl ?? null)} />
             <div className="min-w-0 flex-1">
                 {plan.bookId ? (
-                    <Link href={`/books/${plan.bookId}`} className="font-bold hover:underline">
+                    <Link href={`/books/${plan.bookId}`} className={`${ROW_TITLE} hover:underline`}>
                         {plan.parsed.title}
                     </Link>
                 ) : (
-                    <span className="font-bold">{plan.parsed.title}</span>
+                    <span className={ROW_TITLE}>{plan.parsed.title}</span>
                 )}
-                <p className="text-xs text-brand-muted">{rowLine(plan.parsed)}</p>
-                {!match && plan.bookId ? <p className="text-xs text-brand-soft">Kept here only</p> : null}
+                <p className="text-brand-soft">{rowLine(plan.parsed)}</p>
+                {!match && plan.bookId ? <p className="text-brand-soft">Kept here only</p> : null}
                 {renamed ? (
-                    <p className="text-xs text-brand-soft">
+                    <p className="text-brand-soft">
                         Hardcover: {match.title}
                         {match.authors.length ? ` by ${match.authors.slice(0, 2).join(", ")}` : ""}
                     </p>
@@ -109,8 +106,8 @@ function Candidate({ rowId, candidate }: { rowId: string; candidate: ImportCandi
             <div className="flex min-w-0 items-center gap-3">
                 <MatchCover url={hardcoverImage(candidate.imageUrl)} />
                 <div className="min-w-0">
-                    <p className="font-bold">{candidate.title}</p>
-                    <p className="text-xs text-brand-muted">
+                    <p className="text-lg font-semibold wrap-anywhere">{candidate.title}</p>
+                    <p className="text-brand-soft">
                         {[candidate.authors.slice(0, 3).join(", "), candidate.year, `${candidate.readers} readers`]
                             .filter(Boolean)
                             .join(" · ")}
@@ -132,8 +129,8 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
     if (preview.status === "committed") {
         return (
             <Section title="Imported" hint="This import is in the library. Its changes go to Hardcover on each sync.">
-                <p className="text-sm text-brand-soft">
-                    Check what&rsquo;s still waiting to send on the <Link href="/sync" className="underline">Sync page</Link>.
+                <p>
+                    Check what&rsquo;s still waiting to send on the <Link href="/sync" className={LINK}>Sync page</Link>.
                 </p>
             </Section>
         );
@@ -158,9 +155,9 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
               : null;
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-14">
             <Section title="Summary">
-                <p className="text-sm text-brand-soft">
+                <p className="text-brand-soft">
                     {preview.rowCount} rows: {preview.addToLibrary.length} to add to the library,{" "}
                     {preview.differences.length} with differences, {preview.ownedOnly.length} owned-only,{" "}
                     {preview.unchanged.length} already up to date, {preview.needsReview.length} to review,{" "}
@@ -176,17 +173,17 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
                 >
                     <Rows>
                         {preview.needsReview.map((row) => (
-                            <li key={row.rowId} className="flex flex-col gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0">
+                            <li key={row.rowId} className={`flex flex-col gap-4 ${ROW}`}>
                                 <div>
-                                    <p className="font-bold">{row.parsed.title}</p>
-                                    <p className="text-xs text-brand-muted">
+                                    <p className={ROW_TITLE}>{row.parsed.title}</p>
+                                    <p className="text-brand-soft">
                                         {rowLine(row.parsed)} · {statusLabel(row.parsed.status)}
                                         {row.parsed.owned && row.parsed.physical ? " · owned" : ""}
                                     </p>
-                                    {row.note ? <p className="text-xs text-brand-muted">{row.note}</p> : null}
+                                    {row.note ? <p className="text-brand-soft">{row.note}</p> : null}
                                 </div>
                                 {row.candidates.length > 0 ? (
-                                    <ul className="flex flex-col gap-2 pl-2">
+                                    <ul className="flex flex-col gap-3 sm:pl-6">
                                         {row.candidates.map((candidate) => (
                                             <Candidate key={candidate.hcBookId} rowId={row.rowId} candidate={candidate} />
                                         ))}
@@ -216,10 +213,10 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
                                     plan={plan}
                                     editable={editable}
                                     detail={
-                                        <div className="mt-2 flex flex-col gap-2">
+                                        <div className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
                                             {plan.diffs.map((diff) => (
                                                 <div key={diff.field}>
-                                                    <p className="text-xs font-bold text-brand-muted">
+                                                    <p className="mb-1 font-semibold">
                                                         {diff.field === "status" ? "Status" : "Rating"}
                                                     </p>
                                                     <SidePicker
@@ -252,7 +249,7 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
                                     plan={plan}
                                     editable={editable}
                                     detail={
-                                        <p className="text-sm text-brand-soft">
+                                        <p className="text-brand-soft">
                                             {statusLabel(plan.addToLibrary?.status ?? null)}
                                             {plan.addToLibrary?.rating ? ` · ${ratingLabel(plan.addToLibrary.rating)}` : ""}
                                             {plan.ownedAdd ? " · add to Owned" : ""}
@@ -282,30 +279,24 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
             ) : null}
 
             {preview.unchanged.length > 0 ? (
-                <details className="border border-brand-line bg-brand-surface p-4">
-                    <summary className="cursor-pointer font-bold">Already up to date ({preview.unchanged.length})</summary>
-                    <ul className="mt-3 flex flex-col gap-1 text-sm text-brand-soft">
+                <Folded title={`Already up to date (${preview.unchanged.length})`}>
                         {preview.unchanged.map((plan) => (
                             <li key={plan.rowId}>
                                 {plan.parsed.title}
                                 {plan.newReads.length ? ` · saves read date ${plan.newReads.join(", ")}` : ""}
                             </li>
                         ))}
-                    </ul>
-                </details>
+                    </Folded>
             ) : null}
 
             {preview.skipped.length > 0 ? (
-                <details className="border border-brand-line bg-brand-surface p-4">
-                    <summary className="cursor-pointer font-bold">Skipped ({preview.skipped.length})</summary>
-                    <ul className="mt-3 flex flex-col gap-1 text-sm text-brand-soft">
+                <Folded title={`Skipped (${preview.skipped.length})`}>
                         {preview.skipped.map((row) => (
                             <li key={row.rowId}>
                                 {row.title} <span className="text-brand-muted">· {row.note}</span>
                             </li>
                         ))}
-                    </ul>
-                </details>
+                    </Folded>
             ) : null}
         </div>
     );
@@ -313,16 +304,20 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ImportReviewPage(props: PageProps<"/import/[id]">) {
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-            <header>
-                <Link href="/import" className="text-sm text-brand-muted hover:text-brand-text">
-                    ← Imports
+        <main className="flex w-full flex-1 flex-col">
+            <PageBand tone="forest" className="flex flex-col items-start gap-4">
+                <Link href="/import" className={`flex min-h-11 items-center ${BAND_LINK}`}>
+                    All imports
                 </Link>
-                <h1 className={PAGE_TITLE}>Review import</h1>
-            </header>
-            <Suspense fallback={<p className="text-brand-muted">Loading the import…</p>}>
-                <ImportReview params={props.params} />
-            </Suspense>
+                <h1 className={BAND_TITLE}>Review import</h1>
+            </PageBand>
+            <Band tone="ground" className="gutter pt-8 pb-16">
+                <div className="max-w-4xl">
+                    <Suspense fallback={<p className="text-brand-muted">Loading the import…</p>}>
+                        <ImportReview params={props.params} />
+                    </Suspense>
+                </div>
+            </Band>
         </main>
     );
 }

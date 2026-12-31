@@ -28,6 +28,7 @@ body:has([data-page-band="forest"]) > header {
 
 /* Moss and sand: ink only. Muted text and red are too faint there. */
 .ink-tones,
+body:has([data-page-band="sand"]) > header,
 body:has([data-page-band="moss"]) > header {
   --color-brand-soft: var(--ink);
   --color-brand-muted: var(--ink);

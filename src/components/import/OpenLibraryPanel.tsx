@@ -13,7 +13,7 @@ import {
 } from "@/app/actions/import";
 import { MatchCover } from "@/components/ui/MatchCover";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { PRIMARY_SMALL, SECONDARY_SMALL, SECONDARY_TINY } from "@/components/ui/styles";
+import { CARD, PRIMARY, SECONDARY, SECONDARY_SMALL } from "@/components/ui/styles";
 import type { BookDetailField, BookDetails, HardcoverPrep, OpenLibraryStatus } from "@/db/schema";
 
 
@@ -65,24 +65,24 @@ function AddToHardcover({ rowId, title, prep }: { rowId: string; title: string; 
     if (!confirming) {
         return (
             <div className="flex flex-col gap-1">
-                <button type="button" disabled={blocked} className={PRIMARY_SMALL} onClick={() => setConfirming(true)}>
+                <button type="button" disabled={blocked} className={PRIMARY} onClick={() => setConfirming(true)}>
                     Add to Hardcover…
                 </button>
-                <ErrorText className="text-xs">{error}</ErrorText>
+                <ErrorText>{error}</ErrorText>
             </div>
         );
     }
     return (
-        <div className="flex flex-col gap-2 border-2 border-brand-accent bg-brand-accent/10 p-3">
-            <p className="text-sm">
-                This creates a public book record for <span className="font-bold">{title}</span> in Hardcover&rsquo;s
+        <div className="flex flex-col gap-2 border-2 border-brand-text bg-brand-ground p-4">
+            <p>
+                This creates a public book record for <span className="font-semibold">{title}</span> in Hardcover&rsquo;s
                 catalog that other readers will see. Add it?
             </p>
             <div className="flex gap-2">
                 <button
                     type="button"
                     disabled={pending}
-                    className={PRIMARY_SMALL}
+                    className={PRIMARY}
                     onClick={() =>
                         startTransition(async () => {
                             const result = await addBookToHardcover(rowId);
@@ -95,7 +95,7 @@ function AddToHardcover({ rowId, title, prep }: { rowId: string; title: string; 
                 >
                     {pending ? "Adding…" : "Yes, add it"}
                 </button>
-                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => setConfirming(false)}>
+                <button type="button" disabled={pending} className={SECONDARY} onClick={() => setConfirming(false)}>
                     Cancel
                 </button>
             </div>
@@ -116,15 +116,15 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
                   ? "You skipped Open Library's details for this one."
                   : "Not checked on Open Library yet.";
         return (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-brand-muted">
+            <div className="flex flex-wrap items-center gap-2 text-brand-soft">
                 <span>{text}</span>
-                <button type="button" disabled={pending} className={SECONDARY_TINY} onClick={() => run(() => lookUpOnOpenLibrary(rowId))}>
+                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => lookUpOnOpenLibrary(rowId))}>
                     {pending ? "Looking…" : status ? "Look again" : "Look up on Open Library"}
                 </button>
-                <button type="button" disabled={pending} className={SECONDARY_TINY} onClick={() => run(() => keepBookHereOnly(rowId))}>
+                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => keepBookHereOnly(rowId))}>
                     Keep here only (from your file)
                 </button>
-                <ErrorText className="text-xs">{error}</ErrorText>
+                <ErrorText>{error}</ErrorText>
             </div>
         );
     }
@@ -133,23 +133,23 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
     const cover = found.coverUrl?.startsWith(COVER_HOST) ? found.coverUrl : null;
 
     return (
-        <div className="flex flex-col gap-3 border border-brand-line bg-brand-ground p-3">
+        <div className={`flex flex-col gap-4 p-5 ${CARD}`}>
             <div className="flex items-start gap-3">
                 <MatchCover url={cover} />
                 <div className="min-w-0">
-                    <p className="text-sm font-bold">Open Library has this book</p>
-                    <p className="text-xs text-brand-muted">
+                    <p className="text-lg font-semibold">Open Library has this book</p>
+                    <p className="text-brand-soft">
                         It only fills blanks; anything from your file stays as is.
                     </p>
                 </div>
             </div>
 
-            <table className="w-full table-fixed text-left text-sm">
-                <thead className="text-xs text-brand-muted">
+            <table className="w-full table-fixed text-left">
+                <thead>
                     <tr>
-                        <th className="w-24 py-1 font-bold">Field</th>
-                        <th className="py-1 font-bold">Will be sent</th>
-                        <th className="py-1 font-bold">Open Library</th>
+                        <th className="w-24 py-1 font-semibold">Field</th>
+                        <th className="py-1 font-semibold">Will be sent</th>
+                        <th className="py-1 font-semibold">Open Library</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -160,15 +160,15 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
                         return (
                             <tr key={field} className="border-t border-brand-line align-top">
                                 <td className="py-1.5 text-brand-muted">{label}</td>
-                                <td className="py-1.5 break-words">{mine ?? <span className="text-brand-muted">Blank</span>}</td>
-                                <td className="py-1.5 break-words">
+                                <td className="py-1.5 wrap-anywhere">{mine ?? <span className="text-brand-muted">Blank</span>}</td>
+                                <td className="py-1.5 wrap-anywhere">
                                     {canUse ? (
                                         <span className="flex flex-wrap items-center gap-2">
                                             <span className="text-brand-soft">{theirs}</span>
                                             <button
                                                 type="button"
                                                 disabled={pending}
-                                                className={SECONDARY_TINY}
+                                                className={SECONDARY_SMALL}
                                                 onClick={() => run(() => applyOpenLibraryField(rowId, field))}
                                             >
                                                 Use
@@ -186,33 +186,33 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
 
             <div className="flex flex-wrap items-center gap-2">
                 {offered.length > 0 ? (
-                    <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => applyAllOpenLibraryFields(rowId))}>
+                    <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => applyAllOpenLibraryFields(rowId))}>
                         Use all ({offered.length})
                     </button>
                 ) : null}
-                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => skipOpenLibraryResult(rowId))}>
+                <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => skipOpenLibraryResult(rowId))}>
                     Skip Open Library
                 </button>
-                <ErrorText className="text-xs">{error}</ErrorText>
+                <ErrorText>{error}</ErrorText>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-brand-line pt-3">
-                <button type="button" disabled={pending} className={PRIMARY_SMALL} onClick={() => run(() => keepBookHereOnly(rowId))}>
+                <button type="button" disabled={pending} className={PRIMARY} onClick={() => run(() => keepBookHereOnly(rowId))}>
                     Keep here only
                 </button>
-                <span className="text-xs text-brand-muted">
+                <span className="text-brand-soft">
                     Adds it to the hoard with these details. It goes on your Owned list here, never to Hardcover.
                 </span>
             </div>
 
             <details className="border-t border-brand-line pt-3">
-                <summary className="cursor-pointer text-sm text-brand-muted hover:text-brand-text">
+                <summary className="cursor-pointer text-brand-soft hover:text-brand-text">
                     Add to Hardcover instead (Hardcover supporters and librarians only)
                 </summary>
                 <div className="mt-2 flex flex-col gap-2">
                 {prep ? (
                     <>
-                        <ul className="text-sm text-brand-soft">
+                        <ul className="text-brand-soft">
                             {prep.authors.map((author) => (
                                 <li key={author.name}>
                                     Author {author.name}:{" "}
@@ -237,17 +237,17 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
                         </ul>
                         <div className="flex flex-wrap items-start gap-2">
                             <AddToHardcover rowId={rowId} title={draft.title ?? "this book"} prep={prep} />
-                            <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => checkWithHardcover(rowId))}>
+                            <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => checkWithHardcover(rowId))}>
                                 Check again
                             </button>
                         </div>
                     </>
                 ) : (
                     <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => checkWithHardcover(rowId))}>
+                        <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => checkWithHardcover(rowId))}>
                             {pending ? "Checking…" : "Check with Hardcover"}
                         </button>
-                        <span className="text-xs text-brand-muted">
+                        <span className="text-brand-soft">
                             Finds the author and publisher on Hardcover. Doesn&rsquo;t change anything.
                         </span>
                     </div>

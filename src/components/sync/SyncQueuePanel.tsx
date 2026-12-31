@@ -2,28 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { SECTION_TITLE } from "@/components/ui/styles";
+import { Section } from "@/components/ui/Section";
+import { ROW, ROW_LIST, ROW_TITLE } from "@/components/ui/styles";
 import { getSyncQueue, type QueueItem } from "@/lib/sync/queue";
 import { ApprovalChoices, ConflictChoices, DiscardChoice, FailedChoices, StartSendingButton } from "./QueueActions";
 
 function BookTitle({ href, title }: { href: string | null; title: string }) {
-    if (!href) return <span className="font-bold">{title}</span>;
+    if (!href) return <span className={ROW_TITLE}>{title}</span>;
     return (
-        <Link href={href} className="font-bold hover:underline">
+        <Link href={href} className={`${ROW_TITLE} hover:underline`}>
             {title}
         </Link>
-    );
-}
-
-function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
-    return (
-        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-4">
-            <div>
-                <h2 className={SECTION_TITLE}>{title}</h2>
-                {hint ? <p className="text-sm text-brand-muted">{hint}</p> : null}
-            </div>
-            {children}
-        </section>
     );
 }
 
@@ -32,7 +21,7 @@ function LongText({ text }: { text: string }) {
     return (
         <p
             tabIndex={0}
-            className="mt-2 max-h-60 overflow-y-auto border border-brand-line p-3 text-sm wrap-anywhere whitespace-pre-line text-brand-soft"
+            className="mt-2 max-h-60 overflow-y-auto border border-brand-line-strong bg-brand-surface p-3 wrap-anywhere whitespace-pre-line"
         >
             {text}
         </p>
@@ -41,13 +30,13 @@ function LongText({ text }: { text: string }) {
 
 function ItemRow({ item, actions }: { item: QueueItem; actions?: ReactNode }) {
     return (
-        <li className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0">
-            <div className="min-w-0">
+        <li className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${ROW}`}>
+            <div className="min-w-0 flex-1 basis-72">
                 <BookTitle href={item.href} title={item.title} />
-                <p className="text-sm text-brand-soft">{item.change}</p>
+                <p className="text-brand-soft">{item.change}</p>
                 {item.text ? <LongText text={item.text} /> : null}
                 {item.lastError ? (
-                    <ErrorText className="text-xs">
+                    <ErrorText>
                         {item.lastError} · tried {item.attempts}×
                     </ErrorText>
                 ) : null}
@@ -62,41 +51,41 @@ export async function SyncQueuePanel() {
     await connection();
     const queue = getSyncQueue();
     const total = queue.waiting.length + queue.needsApproval.length + queue.failed.length + queue.conflicts.length;
-    if (total === 0) return null;
+    if (total === 0) return <p className="text-lg">Nothing is waiting to go to Hardcover.</p>;
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-14">
             {queue.conflicts.length > 0 ? (
                 <Section
                     title={`Conflicts (${queue.conflicts.length})`}
                     hint="You and Hardcover both changed these since the last sync. Pick which one wins."
                 >
-                    <ul className="flex flex-col gap-3">
+                    <ul className={ROW_LIST}>
                         {queue.conflicts.map((conflict) => (
                             <li
                                 key={conflict.id}
-                                className="flex flex-wrap items-start justify-between gap-3 border-t border-brand-line pt-3 first:border-t-0 first:pt-0"
+                                className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${ROW}`}
                             >
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1 basis-72">
                                     <BookTitle href={conflict.href} title={conflict.title} />
                                     {conflict.long ? (
-                                        <div className="text-sm text-brand-soft">
+                                        <div className="text-brand-soft">
                                             <p>{conflict.field}</p>
                                             <div className="mt-2 grid gap-3 sm:grid-cols-2">
                                                 <div>
-                                                    <p className="font-bold">Mine</p>
+                                                    <p className="font-semibold">Mine</p>
                                                     <LongText text={conflict.mine} />
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold">Hardcover</p>
+                                                    <p className="font-semibold">Hardcover</p>
                                                     <LongText text={conflict.theirs} />
                                                 </div>
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-brand-soft">
-                                            {conflict.field}: <span className="font-bold">mine</span> {conflict.mine} ·{" "}
-                                            <span className="font-bold">Hardcover</span> {conflict.theirs}
+                                        <p className="text-brand-soft">
+                                            {conflict.field}: <span className="font-semibold">mine</span> {conflict.mine} ·{" "}
+                                            <span className="font-semibold">Hardcover</span> {conflict.theirs}
                                         </p>
                                     )}
                                 </div>
@@ -112,7 +101,7 @@ export async function SyncQueuePanel() {
                     title={`Ready to send (${queue.needsApproval.length})`}
                     hint="Reviews and notes wait for your OK before they go to Hardcover."
                 >
-                    <ul className="flex flex-col gap-3">
+                    <ul className={ROW_LIST}>
                         {queue.needsApproval.map((item) => (
                             <ItemRow key={item.id} item={item} actions={<ApprovalChoices id={item.id} />} />
                         ))}
@@ -122,7 +111,7 @@ export async function SyncQueuePanel() {
 
             {queue.failed.length > 0 ? (
                 <Section title={`Couldn't send (${queue.failed.length})`} hint="These failed five times in a row.">
-                    <ul className="flex flex-col gap-3">
+                    <ul className={ROW_LIST}>
                         {queue.failed.map((item) => (
                             <ItemRow key={item.id} item={item} actions={<FailedChoices id={item.id} />} />
                         ))}
@@ -140,7 +129,7 @@ export async function SyncQueuePanel() {
                     }
                 >
                     {queue.pushEnabled ? null : <StartSendingButton count={queue.waiting.length} />}
-                    <ul className="flex flex-col gap-3">
+                    <ul className={ROW_LIST}>
                         {queue.waiting.map((item) => (
                             <ItemRow key={item.id} item={item} actions={<DiscardChoice id={item.id} />} />
                         ))}

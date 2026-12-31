@@ -3,7 +3,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { desc, isNull } from "drizzle-orm";
-import { LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
+import { Band } from "@/components/ui/Band";
+import { PageBand } from "@/components/ui/PageBand";
+import { Section } from "@/components/ui/Section";
+import { LINK, PAGE_BAND_TITLE, ROW, ROW_LIST, ROW_TITLE } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { imports } from "@/db/schema";
 import { UploadForm } from "@/components/import/UploadForm";
@@ -27,43 +30,49 @@ async function PastImports() {
     if (rows.length === 0) return null;
 
     return (
-        <section className="flex flex-col gap-3">
-            <h2 className={SECTION_TITLE}>Past imports</h2>
-            <ul className="flex flex-col gap-2">
-                {rows.map((row) => (
-                    <li key={row.id}>
-                        <Link
-                            href={`/import/${row.id}`}
-                            className="flex flex-wrap items-baseline justify-between gap-2 border border-brand-line bg-brand-surface p-4 hover:border-brand-line-strong"
-                        >
-                            <span className="font-bold">{row.filename}</span>
-                            <span className="text-sm text-brand-muted">
-                                {STATUS_LABEL[row.status]} · {row.rowCount} rows · {formatTime(row.createdAt)}
-                            </span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </section>
+        <Band tone="moss" fade className="gutter pt-14">
+            <div className="max-w-4xl">
+                <Section title="Past imports">
+                    <ul className={ROW_LIST}>
+                        {rows.map((row) => (
+                            <li key={row.id} className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 ${ROW}`}>
+                                <Link href={`/import/${row.id}`} className={`${ROW_TITLE} hover:underline`}>
+                                    {row.filename}
+                                </Link>
+                                <span>
+                                    {STATUS_LABEL[row.status]} · {row.rowCount} {row.rowCount === 1 ? "row" : "rows"} ·{" "}
+                                    {formatTime(row.createdAt)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            </div>
+        </Band>
     );
 }
 
 export default function ImportPage() {
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-            <header>
-                <h1 className={PAGE_TITLE}>Import</h1>
-                <p className="text-brand-muted">
+        // Pulls the footer up against the last band.
+        <main className="-mb-8 flex w-full flex-1 flex-col">
+            <PageBand tone="forest" className="flex flex-col items-start gap-4">
+                <h1 className={PAGE_BAND_TITLE}>Import</h1>
+                <p className="max-w-sm text-lg">
                     Bring in a StoryGraph export. Goodreads comes later, once digital and physical copies are sorted out.
                 </p>
-            </header>
-            <UploadForm />
-            <p className="text-sm text-brand-muted">
-                Just one book?{" "}
-                <Link href="/library/add" className={LINK}>
-                    Add it by hand
-                </Link>
-            </p>
+            </PageBand>
+            <Band tone="ground" className="gutter flex flex-col gap-6 pt-8 pb-24">
+                <div className="flex max-w-3xl flex-col gap-6">
+                    <UploadForm />
+                    <p>
+                        Just one book?{" "}
+                        <Link href="/library/add" className={LINK}>
+                            Add it by hand
+                        </Link>
+                    </p>
+                </div>
+            </Band>
             <Suspense fallback={null}>
                 <PastImports />
             </Suspense>

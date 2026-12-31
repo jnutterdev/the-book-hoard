@@ -7,7 +7,8 @@ import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { BookCover } from "@/components/ui/BookCover";
 import { Band } from "@/components/ui/Band";
 import { Print } from "@/components/ui/Print";
-import { BAND_LINK, BOOK_TITLE, PART_TITLE, TAG } from "@/components/ui/styles";
+import { Section } from "@/components/ui/Section";
+import { BAND_LINK, BOOK_TITLE, TAG } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { books, editions, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG, reads } from "@/db/schema";
 import { TextEditor } from "@/components/book/TextEditor";
@@ -103,16 +104,6 @@ function formatDate(value: string | null): string | null {
     return Number.isNaN(date.getTime())
         ? value
         : date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-    return (
-        <section className="flex flex-col gap-3">
-            <h2 className={PART_TITLE}>{title}</h2>
-            {hint ? <p>{hint}</p> : null}
-            {children}
-        </section>
-    );
 }
 
 function Fact({ label, value }: { label: string; value: string | number | null | undefined }) {

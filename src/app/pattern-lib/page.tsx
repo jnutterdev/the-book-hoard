@@ -33,6 +33,8 @@ import {
     PRIMARY,
     PRIMARY_SMALL,
     RED_BUTTON,
+    ROW,
+    ROW_LIST,
     ROW_TITLE,
     SECONDARY,
     SECONDARY_SMALL,
@@ -278,11 +280,21 @@ export default function PatternLibrary() {
                 <Demo name="Error" where="under the thing that went wrong">
                     <ErrorText>Lorem ipsum didn&rsquo;t save. Try again.</ErrorText>
                 </Demo>
-                <Demo name="Card" where="Sync, Import, and book pages">
+                <Demo name="Card" where="Add a book, Import">
                     <div className={`flex flex-col gap-2 p-5 ${CARD}`}>
                         <h3 className={SECTION_TITLE}>Lorem ipsum</h3>
                         <p className="text-brand-soft">Dolor sit amet, consectetur adipiscing elit.</p>
                     </div>
+                </Demo>
+                <Demo name="Ruled rows" where="Sync, Import">
+                    <ul className={ROW_LIST}>
+                        {["Lorem ipsum", "Dolor sit amet"].map((title) => (
+                            <li key={title} className={ROW}>
+                                <p className={ROW_TITLE}>{title}</p>
+                                <p className="text-brand-soft">Consectetur adipiscing elit</p>
+                            </li>
+                        ))}
+                    </ul>
                 </Demo>
                 <Demo name="List row" where="Home">
                     <div className="max-w-140">
@@ -326,7 +338,7 @@ export default function PatternLibrary() {
                         ))}
                     </div>
                 </Demo>
-                <Demo name="Large prints" where="Home, the footer, and the top of Library, Lists, and book pages. Phones get their own cuts">
+                <Demo name="Large prints" where="Home, the footer, and the top of most other pages. Phones get their own cuts">
                     <div className="grid items-end gap-4 sm:grid-cols-2">
                         {LARGE_PRINTS.map(([name, tone]) => (
                             <div key={name} className={tone}>
