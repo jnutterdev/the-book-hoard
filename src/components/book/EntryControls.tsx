@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { setHidden, setOwned, setRating, setStatus } from "@/app/actions/library";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { StarInput } from "@/components/ui/StarInput";
 import { StatusIcon } from "@/components/ui/StatusChip";
-import { OPTION } from "@/components/ui/styles";
+import { PICK, PICKED, SECONDARY } from "@/components/ui/styles";
 import type { ReadingStatus } from "@/db/schema";
 import { useInstantEdit } from "./use-instant-edit";
 
@@ -27,21 +27,17 @@ function StatusPicker({ entryId, status, options }: { entryId: string; status: R
     const edit = useInstantEdit(status, (next: ReadingStatus) => setStatus(entryId, next));
     return (
         <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Reading status">
+            <p className="font-semibold">Status</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Reading status">
                 {options.map((option) => {
                     const active = option.value === edit.value;
                     return (
                         <button
                             key={option.value}
                             type="button"
-                            role="radio"
-                            aria-checked={active}
+                            aria-pressed={active}
                             onClick={() => !active && edit.change(option.value)}
-                            className={
-                                active
-                                    ? `inline-flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ring-2 ring-brand-text ${option.chipClass}`
-                                    : OPTION
-                            }
+                            className={active ? `${PICKED} ${option.chipClass}` : PICK}
                         >
                             {active ? <StatusIcon status={option.value} /> : null}
                             {option.label}
@@ -54,52 +50,14 @@ function StatusPicker({ entryId, status, options }: { entryId: string; status: R
     );
 }
 
-const STARS = [1, 2, 3, 4, 5] as const;
-
-function fillClass(star: number, rating: number): string {
-    if (rating >= star) return "w-full";
-    if (rating >= star - 0.5) return "w-1/2";
-    return "w-0";
-}
-
 function StarRating({ entryId, rating }: { entryId: string; rating: number | null }) {
     const edit = useInstantEdit(rating, (next: number | null) => setRating(entryId, next));
-    const [hover, setHover] = useState<number | null>(null);
-    const shown = hover ?? edit.value ?? 0;
-
-    // Clicking the current rating again clears it.
-    const pick = (value: number) => edit.change(value === edit.value ? null : value);
-
     return (
         <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-3">
-                <div className="flex" onMouseLeave={() => setHover(null)}>
-                    {STARS.map((star) => (
-                        <span key={star} className="relative block size-8 text-3xl leading-8">
-                            <span className="text-brand-line-strong">☆</span>
-                            <span
-                                className={`absolute inset-y-0 left-0 overflow-hidden text-brand-rubric ${fillClass(star, shown)}`}
-                            >
-                                ★
-                            </span>
-                            {[star - 0.5, star].map((value, half) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-label={`Rate ${value} stars`}
-                                    onMouseEnter={() => setHover(value)}
-                                    onFocus={() => setHover(value)}
-                                    onBlur={() => setHover(null)}
-                                    onClick={() => pick(value)}
-                                    className={`absolute inset-y-0 w-1/2 cursor-pointer ${half === 0 ? "left-0" : "right-0"}`}
-                                />
-                            ))}
-                        </span>
-                    ))}
-                </div>
-                <span className="text-sm text-brand-muted">
-                    {edit.value === null ? "Not rated" : `${edit.value} / 5`}
-                </span>
+            <p className="font-semibold">Your rating</p>
+            <div className="flex flex-wrap items-center gap-x-3">
+                <StarInput value={edit.value} onChange={edit.change} />
+                <span>{edit.value === null ? "Not rated" : `${edit.value} of 5`}</span>
             </div>
             <ErrorText>{edit.error}</ErrorText>
         </div>
@@ -113,7 +71,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
             role="switch"
             aria-checked={checked}
             onClick={() => onChange(!checked)}
-            className="flex items-center gap-3 text-sm"
+            className="flex min-h-11 items-center gap-3 self-start font-semibold"
         >
             <span
                 className={`flex h-6 w-11 items-center p-0.5 transition ${checked ? "justify-end bg-brand-accent" : "justify-start bg-brand-line-strong"}`}
@@ -142,11 +100,11 @@ function HideButton({ entryId, hidden }: { entryId: string; hidden: boolean }) {
             <button
                 type="button"
                 onClick={() => edit.change(!edit.value)}
-                className={`self-start ${OPTION}`}
+                className={`self-start ${SECONDARY}`}
             >
                 {edit.value ? "Unhide" : "Hide from my library"}
             </button>
-            <p className="text-xs text-brand-muted">
+            <p className="text-sm text-brand-soft">
                 {edit.value
                     ? "Hidden here only. It's still on Hardcover."
                     : "Hiding only affects this app. Nothing changes on Hardcover."}

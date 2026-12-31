@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { findDetails } from "@/app/actions/add-book";
-import { CARD, INPUT, PRIMARY, SECONDARY, SECTION_TITLE } from "@/components/ui/styles";
+import { CARD, INPUT, LINK, PRIMARY, SECONDARY, SECTION_TITLE } from "@/components/ui/styles";
 import type { BookDetails } from "@/db/schema";
 
 export interface TypedBook {
@@ -53,8 +53,8 @@ interface FieldProps {
 
 function Field({ label, value, onChange, required = false, numeric = false, wide = false }: FieldProps) {
     return (
-        <label className={`flex flex-col gap-1 text-sm ${wide ? "sm:col-span-2" : ""}`}>
-            <span className="text-brand-muted">{label}</span>
+        <label className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
+            <span className="font-semibold">{label}</span>
             <input
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
@@ -95,7 +95,7 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
     return (
         <form
             aria-label="Type it in"
-            className={`flex flex-col gap-4 p-4 ${CARD}`}
+            className={`flex flex-col gap-5 p-5 ${CARD}`}
             onSubmit={(event) => {
                 event.preventDefault();
                 onAdd(book);
@@ -103,9 +103,9 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
         >
             <div>
                 <h2 className={SECTION_TITLE}>Type it in</h2>
-                <p className="text-sm text-brand-muted">This book stays here only. It&rsquo;s never sent to Hardcover.</p>
+                <p className="text-brand-soft">This book stays here only. It&rsquo;s never sent to Hardcover.</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Title" value={book.title} onChange={set("title")} required wide />
                 <Field label="Subtitle" value={book.subtitle} onChange={set("subtitle")} wide />
                 <Field label="Authors, separated by commas" value={book.authors} onChange={set("authors")} wide />
@@ -122,7 +122,7 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
                     </button>
                 </div>
             ) : null}
-            <p role="status" className="text-sm text-brand-soft empty:hidden">
+            <p role="status" className="text-brand-soft empty:hidden">
                 {note}
             </p>
             <div className="flex flex-wrap items-center gap-3">
@@ -132,7 +132,7 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
                 <button type="button" disabled={disabled || looking || !(book.isbn || book.title)} onClick={lookUp} className={SECONDARY}>
                     {looking ? "Looking…" : "Fill in from Open Library"}
                 </button>
-                <button type="button" onClick={onCancel} className="px-1 text-sm text-brand-muted hover:text-brand-text">
+                <button type="button" onClick={onCancel} className={`min-h-11 px-1 ${LINK}`}>
                     Cancel
                 </button>
             </div>

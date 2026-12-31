@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MatchCover } from "@/components/ui/MatchCover";
-import { CARD, LINK, PRIMARY } from "@/components/ui/styles";
+import { CARD, LINK, PRIMARY, ROW_TITLE } from "@/components/ui/styles";
 import type { BookSearch, FoundBook } from "@/lib/add-book";
 
 interface Props {
@@ -15,7 +15,7 @@ function byline(authors: string[], year: number | null = null): string {
 
 function InLibraryLink({ bookId }: { bookId: string }) {
     return (
-        <Link href={`/books/${bookId}`} className={`shrink-0 text-sm font-bold ${LINK}`}>
+        <Link href={`/books/${bookId}`} className={`shrink-0 font-semibold ${LINK}`}>
             In your library
         </Link>
     );
@@ -26,22 +26,22 @@ export function SearchResults({ results, disabled, onAdd }: Props) {
         return <p className="text-brand-muted">Hardcover doesn&rsquo;t have a match. Check the spelling, or type it in.</p>;
     }
     return (
-        <ul aria-label="Search results" className={`flex flex-col gap-4 p-4 ${CARD}`}>
+        <ul aria-label="Search results" className={`flex flex-col divide-y divide-brand-line px-5 ${CARD}`}>
             {results.inLibrary.map((book) => (
-                <li key={book.bookId} className="flex items-center gap-4">
+                <li key={book.bookId} className="flex items-center gap-4 py-4">
                     <div className="min-w-0 flex-1">
-                        <p className="font-bold">{book.title}</p>
-                        <p className="text-sm text-brand-muted">{byline(book.authors)}</p>
+                        <p className={ROW_TITLE}>{book.title}</p>
+                        <p className="text-brand-soft">{byline(book.authors)}</p>
                     </div>
                     <InLibraryLink bookId={book.bookId} />
                 </li>
             ))}
             {results.found.map((book) => (
-                <li key={book.hcBookId} className="flex items-center gap-4">
+                <li key={book.hcBookId} className="flex items-center gap-4 py-4">
                     <MatchCover url={book.imageUrl} />
                     <div className="min-w-0 flex-1">
-                        <p className="font-bold">{book.title}</p>
-                        <p className="text-sm text-brand-muted">{byline(book.authors, book.year)}</p>
+                        <p className={ROW_TITLE}>{book.title}</p>
+                        <p className="text-brand-soft">{byline(book.authors, book.year)}</p>
                     </div>
                     {book.libraryBookId ? (
                         <InLibraryLink bookId={book.libraryBookId} />

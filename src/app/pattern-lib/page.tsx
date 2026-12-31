@@ -7,6 +7,7 @@ import { SearchBox } from "@/components/library/SearchBox";
 import { SortLinks } from "@/components/library/SortLinks";
 import { ListCard } from "@/components/lists/ListCard";
 import { ListRow } from "@/components/lists/ListRow";
+import { StarDemo } from "@/components/pattern-lib/StarDemo";
 import { SwitchDemo } from "@/components/pattern-lib/SwitchDemo";
 import { Band, type BandTone } from "@/components/ui/Band";
 import { BookCover } from "@/components/ui/BookCover";
@@ -16,6 +17,7 @@ import { Print } from "@/components/ui/Print";
 import { StatusChip } from "@/components/ui/StatusChip";
 import {
     BAND_TITLE,
+    BOOK_TITLE,
     CARD,
     CHOICE,
     CHOICE_ACTIVE,
@@ -27,6 +29,7 @@ import {
     OPTION_ACTIVE,
     PAGE_BAND_TITLE,
     PAGE_TITLE,
+    PART_TITLE,
     PRIMARY,
     PRIMARY_SMALL,
     RED_BUTTON,
@@ -110,13 +113,14 @@ const LARGE_PRINTS: [PrintName, string][] = [
     ["michael", "bg-brand-text"],
     ["dragon", "bg-brand-forest"],
     ["scholar", "bg-brand-moss"],
+    ["john", "bg-brand-ground"],
 ];
 
 const COVER_DEMOS = [
     ["table", "Tables, 40×60"],
     ["card", "List cards, 64×96"],
     ["strip", "Newly hoarded, 176×264"],
-    ["page", "Book page, 176×264"],
+    ["page", "Book page, 264×396"],
 ] as const;
 
 /** One made-up book for each print, cycling through the colors. */
@@ -186,6 +190,8 @@ export default function PatternLibrary() {
                     <p className={HERO_TITLE}>Home title, 48 to 96px</p>
                     <p className={PAGE_BAND_TITLE}>Library and Lists title, 60 to 96px</p>
                     <p className={PAGE_TITLE}>Page title, 48px</p>
+                    <p className={BOOK_TITLE}>Book title, 48 to 60px</p>
+                    <p className={PART_TITLE}>A heading inside a band, 36px</p>
                     <p className={ROW_TITLE}>A book or list in a row, 24px</p>
                     <p className={BAND_TITLE}>Band heading, 48 to 72px</p>
                     <p className={SECTION_TITLE}>Section title, 24px</p>
@@ -266,6 +272,7 @@ export default function PatternLibrary() {
                             <input type="checkbox" className="size-4" defaultChecked /> A checkbox
                         </label>
                         <SwitchDemo />
+                        <StarDemo />
                     </div>
                 </Demo>
                 <Demo name="Error" where="under the thing that went wrong">
@@ -319,7 +326,7 @@ export default function PatternLibrary() {
                         ))}
                     </div>
                 </Demo>
-                <Demo name="Large prints" where="Home, the footer, and the top of Library and Lists. Phones get their own cuts">
+                <Demo name="Large prints" where="Home, the footer, and the top of Library, Lists, and book pages. Phones get their own cuts">
                     <div className="grid items-end gap-4 sm:grid-cols-2">
                         {LARGE_PRINTS.map(([name, tone]) => (
                             <div key={name} className={tone}>

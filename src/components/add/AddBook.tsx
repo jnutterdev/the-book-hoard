@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { addHardcoverBook, addTypedBook, findBook, type Result } from "@/app/actions/add-book";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { StatusIcon } from "@/components/ui/StatusChip";
-import { CARD, INPUT, LINK, OPTION, PRIMARY, SECONDARY } from "@/components/ui/styles";
+import { CARD, INPUT, LINK, PICK, PICKED, PRIMARY, SECONDARY } from "@/components/ui/styles";
 import { Switch } from "@/components/book/EntryControls";
 import { READING_STATUS, type ReadingStatus } from "@/db/schema";
 import type { AddResult, BookSearch } from "@/lib/add-book";
@@ -112,15 +112,15 @@ export function AddBook() {
         <div className="flex flex-col gap-6">
             <form
                 role="search"
-                className={`flex flex-col gap-4 p-4 ${CARD}`}
+                className={`flex flex-col gap-5 p-5 ${CARD}`}
                 onSubmit={(event) => {
                     event.preventDefault();
                     search();
                 }}
             >
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="flex flex-col gap-1 text-sm">
-                        <span className="text-brand-muted">ISBN or title</span>
+                    <label className="flex flex-col gap-1.5">
+                        <span className="font-semibold">ISBN or title</span>
                         <input
                             ref={searchBox}
                             value={query}
@@ -130,8 +130,10 @@ export function AddBook() {
                             className={INPUT}
                         />
                     </label>
-                    <label className="flex flex-col gap-1 text-sm">
-                        <span className="text-brand-muted">Author (optional)</span>
+                    <label className="flex flex-col gap-1.5">
+                        <span>
+                            <span className="font-semibold">Author</span> <span className="text-brand-muted">(optional)</span>
+                        </span>
                         <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={500} className={INPUT} />
                     </label>
                 </div>
@@ -155,11 +157,7 @@ export function AddBook() {
                             type="button"
                             aria-pressed={value === status}
                             onClick={() => setStatus(value)}
-                            className={
-                                value === status
-                                    ? `inline-flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ring-2 ring-brand-text ${STATUS_INFO[value].chipClass}`
-                                    : OPTION
-                            }
+                            className={value === status ? `${PICKED} ${STATUS_INFO[value].chipClass}` : PICK}
                         >
                             {value === status ? <StatusIcon status={value} /> : null}
                             {STATUS_INFO[value].label}

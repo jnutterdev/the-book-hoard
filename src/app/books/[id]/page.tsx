@@ -5,7 +5,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { BookCover } from "@/components/ui/BookCover";
-import { LINK, PAGE_TITLE, SECTION_TITLE, TAG } from "@/components/ui/styles";
+import { Band } from "@/components/ui/Band";
+import { Print } from "@/components/ui/Print";
+import { BAND_LINK, BOOK_TITLE, PART_TITLE, TAG } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { books, editions, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG, reads } from "@/db/schema";
 import { TextEditor } from "@/components/book/TextEditor";
@@ -103,10 +105,11 @@ function formatDate(value: string | null): string | null {
         : date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
     return (
-        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-5">
-            <h2 className={SECTION_TITLE}>{title}</h2>
+        <section className="flex flex-col gap-3">
+            <h2 className={PART_TITLE}>{title}</h2>
+            {hint ? <p>{hint}</p> : null}
             {children}
         </section>
     );
@@ -115,9 +118,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Fact({ label, value }: { label: string; value: string | number | null | undefined }) {
     if (value === null || value === undefined || value === "") return null;
     return (
-        <div className="flex justify-between gap-4 text-sm">
-            <dt className="text-brand-muted">{label}</dt>
-            <dd className="text-right">{value}</dd>
+        <div className="flex justify-between gap-4 border-b border-brand-text/40 py-2.5">
+            <dt>{label}</dt>
+            <dd className="min-w-0 text-right font-semibold wrap-anywhere">{value}</dd>
         </div>
     );
 }
@@ -131,61 +134,77 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
     const isbn13 = edition?.isbn13;
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-6 sm:flex-row">
-                <BookCover
-                    book={{ ...book, bookId: book.id }}
-                    size="page"
-                    alt={`Cover of ${book.title}`}
-                    className="self-start shadow-lg"
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
-                    <div>
-                        <h1 className={PAGE_TITLE}>{book.title}</h1>
-                        {book.subtitle ? <p className="text-lg text-brand-soft">{book.subtitle}</p> : null}
-                        <p className="text-brand-muted">{book.authors.join(", ") || "Unknown author"}</p>
-                    </div>
-
-                    {entry ? (
-                        <EntryControls
-                            entryId={entry.id}
-                            status={entry.status}
-                            rating={entry.rating}
-                            owned={data.owned}
-                            hidden={entry.hiddenAt !== null}
-                            statusOptions={STATUS_OPTIONS}
+        <>
+            <section className="relative flex flex-1 flex-col overflow-hidden">
+                <div className="gutter relative z-10 flex flex-col gap-4 pt-4 pb-10 md:pb-24">
+                    <Link href="/library" className={`flex min-h-11 items-center self-start ${BAND_LINK}`}>
+                        All books
+                    </Link>
+                    <div className="flex flex-col gap-8 md:flex-row lg:gap-12">
+                        <BookCover
+                            book={{ ...book, bookId: book.id }}
+                            size="page"
+                            alt={`Cover of ${book.title}`}
+                            className="self-start shadow-lg"
                         />
-                    ) : (
-                        <p className="text-sm text-brand-muted">
-                            {data.owned
-                                ? "On your Owned list, with no reading status yet, so it isn't in your library."
-                                : "On one of your lists but not in your library, so there's no status or rating to edit."}
-                        </p>
-                    )}
+                        <div className="flex min-w-0 flex-1 flex-col gap-6 xl:max-w-md 2xl:max-w-xl">
+                            <div className="flex flex-col gap-2">
+                                <h1 className={BOOK_TITLE}>{book.title}</h1>
+                                {book.subtitle ? <p className="text-xl">{book.subtitle}</p> : null}
+                                <p className="text-lg text-brand-soft">{book.authors.join(", ") || "Unknown author"}</p>
+                            </div>
 
-                    {book.localOnly ? (
-                        <p className={`self-start text-xs font-bold ${TAG}`}>
-                            Here only · Hardcover doesn&rsquo;t have this book
-                        </p>
-                    ) : unsynced ? (
-                        <p className="self-start bg-brand-moss px-3 py-1 text-xs font-bold text-brand-text">
-                            Saved here · not on Hardcover yet
-                        </p>
-                    ) : null}
+                            {book.localOnly ? (
+                                <p className={`self-start text-sm font-semibold ${TAG}`}>
+                                    Here only · Hardcover doesn&rsquo;t have this book
+                                </p>
+                            ) : unsynced ? (
+                                <p className="self-start border border-brand-text bg-brand-moss px-2.5 py-1 text-sm font-semibold text-brand-text">
+                                    Saved here · not on Hardcover yet
+                                </p>
+                            ) : null}
+
+                            {entry ? (
+                                <EntryControls
+                                    entryId={entry.id}
+                                    status={entry.status}
+                                    rating={entry.rating}
+                                    owned={data.owned}
+                                    hidden={entry.hiddenAt !== null}
+                                    statusOptions={STATUS_OPTIONS}
+                                />
+                            ) : (
+                                <p>
+                                    {data.owned
+                                        ? "On your Owned list, with no reading status yet, so it isn't in your library."
+                                        : "On one of your lists but not in your library, so there's no status or rating to edit."}
+                                </p>
+                            )}
+                        </div>
+                    </div>
                 </div>
-            </div>
+                {/* Between phones and wide screens there's no room for it beside the controls. */}
+                <Print
+                    name="john"
+                    alt=""
+                    className="-mr-[8%] h-auto w-[108%] max-w-120 self-end md:hidden xl:absolute xl:right-0 xl:bottom-0 xl:mr-0 xl:block xl:w-[42%] xl:max-w-170"
+                />
+            </section>
 
-            <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-                <div className="flex flex-col gap-6">
+            <Band tone="moss" fade className="gutter flex flex-col gap-14 pt-14 lg:flex-row lg:gap-20">
+                <div className="flex min-w-0 flex-col gap-12 lg:flex-2">
                     {book.description ? (
                         <Section title="About">
-                            <p className="whitespace-pre-line text-brand-soft">{book.description}</p>
+                            <p className="max-w-prose whitespace-pre-line text-lg">{book.description}</p>
                         </Section>
                     ) : null}
 
                     {entry ? (
                         <>
-                            <Section title="Review">
+                            <Section
+                                title="Review"
+                                hint={book.localOnly ? undefined : "Waits for your approval before it goes to Hardcover."}
+                            >
                                 <TextEditor
                                     entryId={entry.id}
                                     field="review"
@@ -193,7 +212,7 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                                     needsApproval={data.needsApproval.has("review")}
                                 />
                             </Section>
-                            <Section title="Private notes">
+                            <Section title="Private notes" hint="Only you can see these.">
                                 <TextEditor
                                     entryId={entry.id}
                                     field="notes"
@@ -206,9 +225,9 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
 
                     <Section title="Reads">
                         {readHistory.length === 0 ? (
-                            <p className="text-sm text-brand-muted">No reads recorded.</p>
+                            <p>No reads recorded.</p>
                         ) : (
-                            <ul className="flex flex-col gap-2 text-sm">
+                            <ul className="flex flex-col gap-2">
                                 {readHistory.map((read) => (
                                     <li key={read.id} className="flex flex-wrap justify-between gap-2">
                                         <span>
@@ -217,7 +236,7 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                                                 : `${formatDate(read.startedAt) ?? "Start unknown"} → ${formatDate(read.finishedAt) ?? "in progress"}`}
                                         </span>
                                         {read.progressPercent !== null && !read.finishedAt ? (
-                                            <span className="text-brand-muted">{Math.round(read.progressPercent)}%</span>
+                                            <span className="font-semibold">{Math.round(read.progressPercent)}%</span>
                                         ) : null}
                                     </li>
                                 ))}
@@ -226,13 +245,13 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                     </Section>
                 </div>
 
-                <div className="flex flex-col gap-6">
+                <div className="flex min-w-0 flex-col gap-12 lg:flex-1">
                     <Section title="Lists">
                         <ListMembership bookId={book.id} lists={data.lists} />
                     </Section>
 
                     <Section title="Details">
-                        <dl className="flex flex-col gap-2">
+                        <dl className="flex flex-col">
                             <Fact label="Pages" value={edition?.pages ?? book.pageCount} />
                             <Fact label="Published" value={formatDate(book.firstPublished)} />
                             <Fact label="Format" value={edition?.format} />
@@ -244,10 +263,10 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                     </Section>
 
                     <Section title="Elsewhere">
-                        <ul className="flex flex-col gap-2 text-sm">
+                        <ul className="flex flex-col gap-2">
                             {hardcoverUrl ? (
                                 <li>
-                                    <a href={hardcoverUrl} target="_blank" rel="noreferrer" className={LINK}>
+                                    <a href={hardcoverUrl} target="_blank" rel="noreferrer" className={BAND_LINK}>
                                         Hardcover ↗
                                     </a>
                                 </li>
@@ -258,28 +277,26 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                                         href={`https://openlibrary.org/isbn/${isbn13}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className={LINK}
+                                        className={BAND_LINK}
                                     >
                                         Open Library ↗
                                     </a>
                                 </li>
                             ) : null}
-                            {!hardcoverUrl && !isbn13 ? <li className="text-brand-muted">No links yet.</li> : null}
+                            {!hardcoverUrl && !isbn13 ? <li>No links yet.</li> : null}
                         </ul>
                     </Section>
                 </div>
-            </div>
-        </div>
+            </Band>
+        </>
     );
 }
 
 export default function BookPage(props: PageProps<"/books/[id]">) {
     return (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
-            <Link href="/library" className="text-sm text-brand-muted hover:text-brand-text">
-                ← Library
-            </Link>
-            <Suspense fallback={<p className="text-brand-muted">Fetching from the hoard…</p>}>
+        // Pulls the footer up against the last band.
+        <main className="-mb-8 flex w-full flex-1 flex-col">
+            <Suspense fallback={<p className="gutter pt-10 pb-24 text-brand-muted">Fetching from the hoard…</p>}>
                 <BookDetail params={props.params} />
             </Suspense>
         </main>

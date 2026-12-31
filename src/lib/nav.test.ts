@@ -12,4 +12,9 @@ describe("isCurrent", () => {
         expect(isCurrent("/lists/abc", "/lists")).toBe(true);
         expect(isCurrent("/listsomething", "/lists")).toBe(false);
     });
+
+    it("counts a book's page as part of the Library", () => {
+        expect(isCurrent("/books/abc", "/library")).toBe(true);
+        expect(isCurrent("/books/abc", "/lists")).toBe(false);
+    });
 });

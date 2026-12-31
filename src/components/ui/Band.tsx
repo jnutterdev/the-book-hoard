@@ -6,8 +6,8 @@ export type BandTone = "ground" | "forest" | "moss" | "sand" | "ink";
 const TONES: Record<BandTone, { band: string; edge: string }> = {
     ground: { band: "bg-brand-ground text-brand-text", edge: "text-brand-ground" },
     forest: { band: "bg-brand-forest text-brand-surface [--focus-ring:var(--color-brand-surface)]", edge: "text-brand-forest" },
-    moss: { band: "bg-brand-moss text-brand-text", edge: "text-brand-moss" },
-    sand: { band: "bg-brand-sand text-brand-text", edge: "text-brand-sand" },
+    moss: { band: "ink-tones bg-brand-moss text-brand-text", edge: "text-brand-moss" },
+    sand: { band: "ink-tones bg-brand-sand text-brand-text", edge: "text-brand-sand" },
     ink: { band: "bg-brand-text text-brand-surface [--focus-ring:var(--color-brand-surface)]", edge: "text-brand-text" },
 };
 
