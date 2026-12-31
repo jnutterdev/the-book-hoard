@@ -106,7 +106,7 @@ function StarRating({ entryId, rating }: { entryId: string; rating: number | nul
     );
 }
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
     return (
         <button
             type="button"

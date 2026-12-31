@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { HcEditionWithBook } from "@/lib/hardcover/lookup";
 import type { HcBook, HcList, HcUserBook } from "@/lib/hardcover/library";
 
 type Variables = Record<string, unknown>;
@@ -40,6 +41,8 @@ function tidyReview(text: string): string {
 export class FakeHardcover {
     readonly userBooks = new Map<number, HcUserBook>();
     readonly lists = new Map<number, HcList>();
+    /** The catalog: books anyone can search for, whether or not they're in the library. */
+    readonly catalog = new Map<number, HcEditionWithBook>();
     /** Every write received, in order, including ones that were answered with a failure. */
     readonly mutations: Mutation[] = [];
     private readonly failures = new Map<string, () => Response>();
@@ -80,6 +83,21 @@ export class FakeHardcover {
         entry.review_markdown ??= entry.review_raw;
         this.userBooks.set(id, entry);
         return entry;
+    }
+
+    /** Adds a book to the catalog with one edition, whose id is the book id plus 5000. */
+    addCatalogBook(id: number, values: Partial<HcBook> = {}, isbn13: string | null = null): void {
+        this.catalog.set(id, {
+            id: id + 5000,
+            isbn_10: null,
+            isbn_13: isbn13,
+            asin: null,
+            edition_format: "Paperback",
+            physical_format: null,
+            pages: 300,
+            publisher: { name: "Test Press" },
+            book: { ...makeBook(id), ...values },
+        });
     }
 
     /** Someone changing an entry on hardcover.app. */
@@ -146,6 +164,31 @@ export class FakeHardcover {
             }
             case "ListsPage":
                 return { lists: this.page([...this.lists.values()], variables) };
+            case "BooksById":
+                return {
+                    books: (variables.ids as number[]).flatMap((bookId) => this.catalog.get(bookId)?.book ?? []),
+                };
+            case "Editions": {
+                const [[column, { _in: wanted }]] = Object.entries(variables.where as Record<string, { _in: unknown[] }>);
+                return {
+                    editions: [...this.catalog.values()].filter((edition) =>
+                        wanted.includes(edition[column as keyof HcEditionWithBook]),
+                    ),
+                };
+            }
+            case "SearchBooks": {
+                const words = String(variables.query).toLowerCase();
+                const hits = [...this.catalog.values()]
+                    .filter(({ book }) => words.includes(book.title.toLowerCase()))
+                    .map(({ book }) => ({
+                        document: {
+                            id: String(book.id),
+                            title: book.title,
+                            author_names: (book.cached_contributors ?? []).map((c) => c.author?.name ?? ""),
+                        },
+                    }));
+                return { search: { results: { hits } } };
+            }
             case "UserBookForBook":
                 return { user_books: [...this.userBooks.values()].filter((entry) => entry.book.id === variables.bookId) };
             case "UpdateUserBook": {

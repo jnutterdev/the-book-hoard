@@ -69,7 +69,7 @@ function sameAuthor(rowAuthors: string[], candidateAuthors: string[]): boolean {
     return rowAuthors.some((author) => theirs.has(lastName(author)));
 }
 
-function sameTitle(rowTitle: string, candidateTitle: string): boolean {
+export function sameTitle(rowTitle: string, candidateTitle: string): boolean {
     const squash = (value: string) => value.replace(/ /g, "");
     return (
         squash(normalizeText(rowTitle)) === squash(normalizeText(candidateTitle)) ||

@@ -3,8 +3,6 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
-    books,
-    editions,
     importRows,
     imports,
     type BookDetailField,
@@ -16,6 +14,7 @@ import {
 import { HardcoverError } from "@/lib/hardcover/client";
 import { searchAuthors, searchPublishers } from "@/lib/hardcover/lookup";
 import { insertBook, type NewBookDto } from "@/lib/hardcover/mutations";
+import { insertLocalBook, nameKey } from "@/lib/local-books";
 import { log } from "@/lib/log";
 import { findByIsbn, OpenLibraryError, searchByTitle } from "@/lib/openlibrary/client";
 import { findLinked } from "@/lib/sync/apply";
@@ -130,14 +129,6 @@ export function skipOpenLibrary(rowId: string): void {
         .run();
 }
 
-/** "Loren C. Eiseley" and "Loren Eiseley" both → "loren eiseley". */
-function nameKey(name: string): string {
-    const parts = normalizeText(name)
-        .split(" ")
-        .filter((part) => part.length > 1);
-    return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : (parts[0] ?? "");
-}
-
 /**
  * Finds the Hardcover records the draft would be sent with. Nothing is created:
  * an author Hardcover doesn't have blocks the add, and a publisher it doesn't
@@ -250,34 +241,11 @@ export async function addToHardcover(rowId: string): Promise<{ created: boolean;
 export function keepHereOnly(rowId: string): void {
     const row = editableRow(rowId);
     const draft = row.draft ?? draftFromRow(row.parsed);
-    if (!draft.title) throw new Error("A title is needed first");
+    const { title } = draft;
+    if (!title) throw new Error("A title is needed first");
 
     db.transaction((tx) => {
-        const bookId = crypto.randomUUID();
-        tx.insert(books)
-            .values({
-                id: bookId,
-                title: draft.title ?? "",
-                subtitle: draft.subtitle,
-                authors: [...new Map(draft.authors.map((name) => [nameKey(name), name])).values()],
-                coverUrl: draft.coverUrl,
-                pageCount: draft.pages,
-                firstPublished: draft.publishDate,
-                localOnly: true,
-            })
-            .run();
-        if (draft.isbn13 || draft.isbn10 || draft.publisher || draft.pages) {
-            tx.insert(editions)
-                .values({
-                    bookId,
-                    isbn13: draft.isbn13,
-                    isbn10: draft.isbn10,
-                    publisher: draft.publisher,
-                    pages: draft.pages,
-                    format: row.parsed.format,
-                })
-                .run();
-        }
+        const { bookId } = insertLocalBook(tx, { ...draft, title }, row.parsed.format);
         tx.update(importRows)
             .set({
                 matchStatus: "matched",
