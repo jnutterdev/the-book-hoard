@@ -36,6 +36,10 @@ const CHOICE_BASE = "inline-flex min-h-9 min-w-9 items-center justify-center bor
 export const CHOICE = `${CHOICE_BASE} border-transparent text-brand-text hover:border-brand-text`;
 export const CHOICE_ACTIVE = `${CHOICE_BASE} border-brand-text bg-brand-text font-semibold text-brand-surface`;
 
+/** Rows ruled off by thin lines, for lists that sit right on a band. ROW goes on each item. */
+export const ROW_LIST = "border-t border-brand-text";
+export const ROW = "border-b border-brand-text/40 py-4";
+
 /** A small fact, like a book count or "Ranked". */
 export const TAG = "border border-brand-line-strong bg-brand-surface px-2.5 py-1 text-brand-text";
 

@@ -10,7 +10,7 @@ import {
     type QueueResult,
 } from "@/app/actions/queue";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { PRIMARY_SMALL, SECONDARY_SMALL } from "@/components/ui/styles";
+import { PRIMARY, SECONDARY } from "@/components/ui/styles";
 
 
 interface Choice {
@@ -24,14 +24,14 @@ function Choices({ choices }: { choices: Choice[] }) {
     const [error, setError] = useState<string | null>(null);
 
     return (
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col gap-1 sm:items-end">
             <div className="flex gap-2">
                 {choices.map((choice) => (
                     <button
                         key={choice.label}
                         type="button"
                         disabled={pending}
-                        className={choice.primary ? PRIMARY_SMALL : SECONDARY_SMALL}
+                        className={choice.primary ? PRIMARY : SECONDARY}
                         onClick={() =>
                             startTransition(async () => {
                                 const result = await choice.act();
@@ -43,7 +43,7 @@ function Choices({ choices }: { choices: Choice[] }) {
                     </button>
                 ))}
             </div>
-            <ErrorText className="text-xs">{error}</ErrorText>
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }
@@ -88,25 +88,27 @@ export function ConflictChoices({ id }: { id: string }) {
 export function StartSendingButton({ count }: { count: number }) {
     const [pending, startTransition] = useTransition();
     const [message, setMessage] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     return (
         <div className="flex flex-col items-start gap-2">
             <button
                 type="button"
                 disabled={pending}
-                className={PRIMARY_SMALL}
+                className={PRIMARY}
                 onClick={() =>
                     startTransition(async () => {
                         const result = await startSending();
+                        setError(result.state === "error" ? result.message : null);
                         if (result.state === "ok") setMessage(result.summary);
-                        else if (result.state === "error") setMessage(result.message);
                         else if (result.state === "busy") setMessage("A sync is already running; it'll send on the next one.");
                     })
                 }
             >
                 {pending ? "Sending…" : `Start sending to Hardcover (${count})`}
             </button>
-            {message ? <p className="text-sm text-brand-muted">{message}</p> : null}
+            {message ? <p>{message}</p> : null}
+            <ErrorText>{error}</ErrorText>
         </div>
     );
 }

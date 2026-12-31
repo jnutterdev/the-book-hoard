@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { desc } from "drizzle-orm";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
+import { Band } from "@/components/ui/Band";
+import { PageBand } from "@/components/ui/PageBand";
+import { Section } from "@/components/ui/Section";
+import { PAGE_BAND_TITLE, ROW, ROW_LIST } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { syncRuns } from "@/db/schema";
 import { summarizeStats } from "@/lib/sync/summary";
@@ -29,11 +32,11 @@ async function RunHistory() {
     const runs = db.select().from(syncRuns).orderBy(desc(syncRuns.startedAt)).limit(RUNS_SHOWN).all();
 
     if (runs.length === 0) {
-        return <p className="text-brand-muted">No syncs yet. Hit &ldquo;Sync now&rdquo; up top to pull from Hardcover.</p>;
+        return <p>No syncs yet. Hit &ldquo;Sync now&rdquo; up top to pull from Hardcover.</p>;
     }
 
     return (
-        <ol className="flex flex-col gap-3">
+        <ol className={ROW_LIST}>
             {runs.map((run) => {
                 const failed = run.error !== null;
                 const outcome = failed
@@ -44,28 +47,28 @@ async function RunHistory() {
                           : "Finished"
                       : "Running…";
                 return (
-                    <li key={run.id} className="border border-brand-line bg-brand-surface p-4">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <li key={run.id} className={ROW}>
+                        <div className="flex flex-col gap-1">
                             {failed ? (
-                                <ErrorText className="font-bold">{outcome}</ErrorText>
+                                <ErrorText className="text-lg font-semibold">{outcome}</ErrorText>
                             ) : (
-                                <p className="font-bold">{outcome}</p>
+                                <p className="text-lg font-semibold">{outcome}</p>
                             )}
-                            <p className="text-sm text-brand-muted">
+                            <p>
                                 {formatTime(run.startedAt)} · {run.kind} · {run.trigger} ·{" "}
                                 {duration(run.startedAt, run.finishedAt)}
                             </p>
                         </div>
                         {run.errorDetail ? (
-                            <details className="mt-2 text-sm">
-                                <summary className="cursor-pointer text-brand-muted hover:text-brand-text">
+                            <details className="mt-2">
+                                <summary className="cursor-pointer py-1 underline-offset-4 hover:underline">
                                     Details: {run.errorDetail.kind === "needs_confirmation" ? "paused" : "failed"} while{" "}
                                     {run.errorDetail.step}
                                 </summary>
-                                <pre className="mt-2 overflow-x-auto bg-brand-surface p-3 text-xs text-brand-soft">
+                                <pre tabIndex={0} className="mt-2 overflow-x-auto bg-brand-surface p-3 text-sm">
                                     {JSON.stringify(run.errorDetail, null, 2)}
                                 </pre>
-                                <p className="mt-2 text-brand-muted">
+                                <p className="mt-2 wrap-anywhere">
                                     Full stack traces are in ~/.local/share/the-book-hoard/logs/ for that day.
                                 </p>
                             </details>
@@ -79,21 +82,33 @@ async function RunHistory() {
 
 export default function SyncPage() {
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-            <header>
-                <h1 className={PAGE_TITLE}>Sync</h1>
-                <p className="text-brand-muted">What&rsquo;s waiting to go to Hardcover, and the last {RUNS_SHOWN} runs.</p>
-            </header>
-            <Suspense fallback={null}>
-                <SyncQueuePanel />
-            </Suspense>
-            <h2 className={SECTION_TITLE}>History</h2>
-            <Suspense fallback={<p className="text-brand-muted">Loading runs…</p>}>
-                <RunHistory />
-            </Suspense>
-            <Suspense fallback={null}>
-                <BackupStatus />
-            </Suspense>
+        // Pulls the footer up against the last band.
+        <main className="-mb-8 flex w-full flex-1 flex-col">
+            <PageBand tone="sand" className="flex flex-col items-start gap-4">
+                <h1 className={PAGE_BAND_TITLE}>Sync</h1>
+                <p className="max-w-xs text-lg">What&rsquo;s waiting to go to Hardcover, and the last {RUNS_SHOWN} runs.</p>
+            </PageBand>
+            <Band tone="ground" className="gutter pt-8 pb-24">
+                <div className="max-w-4xl">
+                    <Suspense fallback={<p className="text-brand-muted">Checking what&rsquo;s waiting…</p>}>
+                        <SyncQueuePanel />
+                    </Suspense>
+                </div>
+            </Band>
+            <Band tone="moss" fade className="gutter flex flex-col gap-14 pt-14 lg:flex-row lg:gap-20">
+                <div className="min-w-0 lg:flex-2">
+                    <Section title="History">
+                        <Suspense fallback={<p>Loading runs…</p>}>
+                            <RunHistory />
+                        </Suspense>
+                    </Section>
+                </div>
+                <div className="min-w-0 lg:flex-1">
+                    <Suspense fallback={null}>
+                        <BackupStatus />
+                    </Suspense>
+                </div>
+            </Band>
         </main>
     );
 }

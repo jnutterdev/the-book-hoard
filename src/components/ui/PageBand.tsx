@@ -16,6 +16,13 @@ const TONES = {
         art: "bottom-0 hidden object-contain object-bottom md:right-[5%] md:block md:h-full md:max-h-102 md:w-[42%] md:max-w-140",
         print: "scholar",
     },
+    sand: {
+        band: "ink-tones bg-brand-sand text-brand-text before:bg-brand-sand",
+        // Taller than the band, so the torn edge cuts it off. Off phones, like the scholar.
+        frame: "top-0",
+        art: "top-0 hidden h-auto md:right-[5%] md:block md:w-[42%] md:max-w-125",
+        print: "griffin",
+    },
 } as const;
 
 interface Props {
