@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PAGE_TITLE, TAG } from "@/components/ui/styles";
+import { Band } from "@/components/ui/Band";
+import { PageBand } from "@/components/ui/PageBand";
+import { BAND_LINK, BAND_TITLE, LINK, TAG } from "@/components/ui/styles";
 import { BookTable } from "@/components/library/BookTable";
 import { SortLinks } from "@/components/library/SortLinks";
 import { ListSettings } from "@/components/lists/ListSettings";
@@ -11,6 +13,30 @@ import { loadListBooks } from "@/lib/library-rows";
 import { parseSort, sortRows } from "@/lib/library-sort";
 import { ownedBookIds, ownedListId } from "@/lib/list-membership";
 import { findList } from "@/lib/lists";
+
+async function ListHeading({ params }: Pick<PageProps<"/lists/[id]">, "params">) {
+    await connection();
+    const list = findList((await params).id);
+    if (!list) notFound();
+    const count = loadListBooks(list.id).length;
+
+    return (
+        <>
+            <h1 className={BAND_TITLE}>{list.name}</h1>
+            <p className="text-lg wrap-anywhere">
+                {count} {count === 1 ? "book" : "books"}
+                {list.description ? ` · ${list.description}` : ""}
+            </p>
+            <div className="flex flex-wrap gap-2 text-sm font-semibold">
+                <span className={TAG}>{list.onHardcover ? "On Hardcover" : "Here only"}</span>
+                {list.ranked ? <span className={TAG}>Ranked</span> : null}
+                {list.hidden ? (
+                    <span className="border border-brand-text bg-brand-sand px-2.5 py-1 text-brand-text">Hidden</span>
+                ) : null}
+            </div>
+        </>
+    );
+}
 
 async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
     await connection();
@@ -30,30 +56,11 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
 
     return (
         <>
-            <div className="flex flex-col gap-1">
-                <Link href="/lists" className="text-sm text-brand-muted hover:text-brand-text">
-                    ← Lists
-                </Link>
-                <h1 className={PAGE_TITLE}>{list.name}</h1>
-                <p className="text-brand-muted">
-                    {rows.length} {rows.length === 1 ? "book" : "books"}
-                    {list.description ? ` · ${list.description}` : ""}
-                </p>
-                <div className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
-                    <span className={TAG}>
-                        {list.onHardcover ? "On Hardcover" : "Here only"}
-                    </span>
-                    {list.ranked ? <span className={TAG}>Ranked</span> : null}
-                    {list.hidden ? (
-                        <span className="border border-brand-text bg-brand-sand px-2.5 py-1 text-brand-text">Hidden</span>
-                    ) : null}
-                </div>
-            </div>
             <ListSettings list={list} />
             {rows.length === 0 ? (
                 <p className="text-brand-muted">
                     Nothing on this list yet. Add books from the{" "}
-                    <Link href="/library" className="underline hover:text-brand-text">
+                    <Link href="/library" className={LINK}>
                         Library
                     </Link>
                     : select some, then pick this list in the toolbar.
@@ -61,7 +68,7 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
             ) : list.ranked ? (
                 <div className="flex flex-col gap-3">
                     {list.onHardcover ? (
-                        <p className="text-sm text-brand-muted">
+                        <p className="text-brand-muted">
                             This list is on Hardcover, so it shows Hardcover&rsquo;s order. Reordering it here comes later.
                         </p>
                     ) : null}
@@ -79,10 +86,22 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
 
 export default function ListPage(props: PageProps<"/lists/[id]">) {
     return (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
-            <Suspense fallback={<p className="text-brand-muted">Opening the list…</p>}>
-                <ListBooks {...props} />
-            </Suspense>
+        <main className="flex w-full flex-1 flex-col">
+            <PageBand tone="moss" className="md:min-h-72">
+                <div className="flex flex-col items-start gap-4 md:max-w-[52%]">
+                    <Link href="/lists" className={`flex min-h-11 items-center ${BAND_LINK}`}>
+                        All lists
+                    </Link>
+                    <Suspense fallback={<p className={BAND_TITLE}>Opening the list…</p>}>
+                        <ListHeading params={props.params} />
+                    </Suspense>
+                </div>
+            </PageBand>
+            <Band tone="ground" className="gutter flex flex-col gap-6 pt-8 pb-16">
+                <Suspense fallback={null}>
+                    <ListBooks {...props} />
+                </Suspense>
+            </Band>
         </main>
     );
 }

@@ -17,16 +17,20 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import {
     BAND_TITLE,
     CARD,
+    CHOICE,
+    CHOICE_ACTIVE,
     HERO_TITLE,
     INK_BUTTON,
     INPUT,
     LINK,
     OPTION,
     OPTION_ACTIVE,
+    PAGE_BAND_TITLE,
     PAGE_TITLE,
     PRIMARY,
     PRIMARY_SMALL,
     RED_BUTTON,
+    ROW_TITLE,
     SECONDARY,
     SECONDARY_SMALL,
     SECONDARY_TINY,
@@ -104,6 +108,8 @@ const LARGE_PRINTS: [PrintName, string][] = [
     ["erasmus", "bg-brand-moss"],
     ["griffin", "bg-brand-sand"],
     ["michael", "bg-brand-text"],
+    ["dragon", "bg-brand-forest"],
+    ["scholar", "bg-brand-moss"],
 ];
 
 const COVER_DEMOS = [
@@ -178,7 +184,9 @@ export default function PatternLibrary() {
                 <Demo name="Grenze" where="--font-heading, 500 and 600">
                     <p className="font-heading text-8xl leading-none font-medium">Aa</p>
                     <p className={HERO_TITLE}>Home title, 48 to 96px</p>
+                    <p className={PAGE_BAND_TITLE}>Library and Lists title, 60 to 96px</p>
                     <p className={PAGE_TITLE}>Page title, 48px</p>
+                    <p className={ROW_TITLE}>A book or list in a row, 24px</p>
                     <p className={BAND_TITLE}>Band heading, 48 to 72px</p>
                     <p className={SECTION_TITLE}>Section title, 24px</p>
                 </Demo>
@@ -243,6 +251,8 @@ export default function PatternLibrary() {
                     <div className="flex flex-wrap items-center gap-2">
                         <span className={OPTION_ACTIVE}>Chosen</span>
                         <span className={OPTION}>Not chosen</span>
+                        <span className={CHOICE_ACTIVE}>1</span>
+                        <span className={CHOICE}>2</span>
                         <span className={`text-sm ${TAG}`}>A tag</span>
                     </div>
                 </Demo>
@@ -278,7 +288,9 @@ export default function PatternLibrary() {
                     </div>
                 </Demo>
                 <Demo name="Search and sort" where="Library">
-                    <SearchBox path="/pattern-lib" search="" params={{}} sort={DEFAULT_SORT} />
+                    <div className="bg-brand-forest p-6 text-brand-surface [--focus-ring:var(--color-brand-surface)]">
+                        <SearchBox path="/pattern-lib" search="" params={{}} sort={DEFAULT_SORT} />
+                    </div>
                     <SortLinks path="/pattern-lib" params={{}} sort={DEFAULT_SORT} />
                 </Demo>
                 <Demo name="Book table" where="Library, list pages">
@@ -307,7 +319,7 @@ export default function PatternLibrary() {
                         ))}
                     </div>
                 </Demo>
-                <Demo name="Large prints" where="Home and the footer. Phones get their own cuts">
+                <Demo name="Large prints" where="Home, the footer, and the top of Library and Lists. Phones get their own cuts">
                     <div className="grid items-end gap-4 sm:grid-cols-2">
                         {LARGE_PRINTS.map(([name, tone]) => (
                             <div key={name} className={tone}>

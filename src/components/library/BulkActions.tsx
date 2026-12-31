@@ -196,7 +196,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
     );
 
     return (
-        <div className="sticky top-2 z-10 flex flex-col gap-2 border border-brand-line-strong bg-brand-surface px-4 py-3 text-sm shadow-lg">
+        <div className="sticky top-2 z-10 flex flex-col gap-2 border border-brand-text bg-brand-surface px-4 py-3 text-sm shadow-lg">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="font-bold">
                     {books(selected.length)} selected{" "}

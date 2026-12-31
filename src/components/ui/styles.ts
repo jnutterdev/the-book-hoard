@@ -22,9 +22,15 @@ export const SECONDARY = `${SECONDARY_BASE} px-4 py-1.5`;
 export const SECONDARY_SMALL = `${SECONDARY_BASE} px-3 py-1 text-sm`;
 export const SECONDARY_TINY = `${SECONDARY_BASE} px-2 py-0.5 text-xs`;
 
-/** One choice out of a row: filter tabs, sort links, page numbers, and the status picker. */
-export const OPTION = "border border-brand-line-strong px-3 py-1 text-sm text-brand-text transition-colors hover:bg-brand-surface";
-export const OPTION_ACTIVE = "border border-brand-text bg-brand-text px-3 py-1 text-sm font-bold text-brand-surface";
+/** One choice out of a row: filter tabs and the status picker. */
+const OPTION_BASE = "inline-flex min-h-11 items-center gap-2 border border-brand-text px-4 font-semibold transition-colors";
+export const OPTION = `${OPTION_BASE} text-brand-text hover:bg-brand-surface`;
+export const OPTION_ACTIVE = `${OPTION_BASE} bg-brand-text text-brand-surface`;
+
+/** A smaller choice: sort links, page numbers, and page sizes. */
+const CHOICE_BASE = "inline-flex min-h-9 min-w-9 items-center justify-center border px-2.5";
+export const CHOICE = `${CHOICE_BASE} border-transparent text-brand-text hover:border-brand-text`;
+export const CHOICE_ACTIVE = `${CHOICE_BASE} border-brand-text bg-brand-text font-semibold text-brand-surface`;
 
 /** A small fact, like a book count or "Ranked". */
 export const TAG = "border border-brand-line-strong bg-brand-surface px-2.5 py-1 text-brand-text";
@@ -40,4 +46,8 @@ export const PAGE_TITLE = "font-heading text-5xl leading-none font-semibold pb-1
 export const HERO_TITLE = "font-heading text-5xl leading-none font-medium first-letter:text-brand-rubric md:text-6xl lg:text-7xl xl:text-8xl";
 /** Headings on the full-width bands. No red here: it's too faint on every band color. */
 export const BAND_TITLE = "text-balance font-heading text-5xl leading-none font-medium lg:text-6xl xl:text-7xl";
+/** The title in a PageBand. Use BAND_TITLE for names that can run long. */
+export const PAGE_BAND_TITLE = "font-heading text-6xl leading-none font-medium lg:text-8xl";
+/** A book or list name in a row or card. */
+export const ROW_TITLE = "font-heading text-2xl leading-none font-medium wrap-anywhere";
 export const SECTION_TITLE = "font-heading text-2xl leading-tight font-semibold";
