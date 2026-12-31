@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { HardcoverError } from "@/lib/hardcover/client";
 import { searchAuthors, searchPublishers } from "@/lib/hardcover/lookup";
+import { getLibraryAccount } from "@/lib/hardcover/me";
 import { insertBook, type NewBookDto } from "@/lib/hardcover/mutations";
 import { insertLocalBook, nameKey } from "@/lib/local-books";
 import { log } from "@/lib/log";
@@ -195,6 +196,7 @@ export async function addToHardcover(rowId: string): Promise<{ created: boolean;
 
     let inserted;
     try {
+        await getLibraryAccount();
         inserted = await insertBook(toDto(draft, prep, row.parsed.format));
     } catch (error) {
         void log.error("Adding a book to Hardcover failed", { rowId, title: draft.title }, error);

@@ -67,6 +67,12 @@ export function griffinReport(
                     detail: `It rejected the API key, and keys do expire. Make a new one in your Hardcover account settings, update Doppler, then restart the app. ${lastSynced}`,
                     canSync: false,
                 };
+            case "wrong_account":
+                return {
+                    title: "The griffin went to the wrong hoard",
+                    detail: `${sentence(connection.message)} Nothing will sync until the right key is in Doppler and the app has restarted. ${lastSynced}`,
+                    canSync: false,
+                };
             case "rate_limited":
                 return { title: "The griffin is catching its breath", detail: `${sentence(connection.message)} ${lastSynced}`, canSync: true };
             default:

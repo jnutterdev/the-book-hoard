@@ -17,7 +17,6 @@ import {
 import { HardcoverError } from "@/lib/hardcover/client";
 import { remoteReview, type HcList, type HcUserBook } from "@/lib/hardcover/library";
 import { findUserBookId } from "@/lib/hardcover/lookup";
-import { getMe } from "@/lib/hardcover/me";
 import {
     deleteListBook,
     insertListBook,
@@ -389,7 +388,7 @@ function moveUnsentText(tx: Tx, fromId: string, toId: string): void {
 }
 
 /** A book added here (by an import, say) goes into the Hardcover library. */
-async function pushEntryCreate(row: OutboxRow, stats: PushStats, userId: () => Promise<number>): Promise<Outcome> {
+async function pushEntryCreate(row: OutboxRow, stats: PushStats, userId: number): Promise<Outcome> {
     const entry = db.select().from(libraryEntries).where(eq(libraryEntries.id, row.entityId)).get();
     if (!entry || entry.deletedAt || externalIdOf("library_entry", row.entityId) !== null) {
         markSent(row.id);
@@ -399,7 +398,7 @@ async function pushEntryCreate(row: OutboxRow, stats: PushStats, userId: () => P
     if (hcBookId === null) throw new Error("This book isn't linked to Hardcover yet");
 
     // Already on Hardcover (added there since the import)? Link it; the next pull brings it in.
-    let remoteId = await findUserBookId(await userId(), hcBookId);
+    let remoteId = await findUserBookId(userId, hcBookId);
     if (remoteId === null) {
         remoteId = await insertUserBook({
             book_id: hcBookId,
@@ -511,9 +510,10 @@ async function pushListItem(row: OutboxRow, stats: PushStats): Promise<Outcome> 
 /**
  * Sends pending outbox rows to Hardcover, oldest first. Call it right after a
  * pull, so snapshots reflect Hardcover's current state. Throws a HardcoverError
- * when pushing should stop for now (bad key, rate limit, network).
+ * when pushing should stop for now (bad key, rate limit, network). `userId` is
+ * the account the pull just checked.
  */
-export async function pushOutbox(): Promise<PushStats> {
+export async function pushOutbox(userId: number): Promise<PushStats> {
     const stats: PushStats = { pushed: 0, failed: 0, conflicts: 0, awaitingApproval: 0 };
     const isPending = and(eq(syncOutbox.status, "pending"), isNull(syncOutbox.deletedAt));
     const queued = db
@@ -522,12 +522,6 @@ export async function pushOutbox(): Promise<PushStats> {
         .where(isPending)
         .orderBy(asc(syncOutbox.createdAt))
         .all();
-
-    let meId: number | null = null;
-    const userId = async (): Promise<number> => {
-        meId ??= (await getMe()).id;
-        return meId;
-    };
 
     for (const { id } of queued) {
         // Read each row when its turn comes: it may have been edited, moved, or discarded since the sync began.

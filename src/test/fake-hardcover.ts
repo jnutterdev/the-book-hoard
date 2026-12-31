@@ -39,6 +39,8 @@ function tidyReview(text: string): string {
  * won't empty a review, and ignores null for private notes.
  */
 export class FakeHardcover {
+    /** Whose key it is. Swap it to act like someone put the wrong key in. */
+    user = { id: 1, username: "tester" };
     readonly userBooks = new Map<number, HcUserBook>();
     readonly lists = new Map<number, HcList>();
     /** The catalog: books anyone can search for, whether or not they're in the library. */
@@ -153,7 +155,7 @@ export class FakeHardcover {
         const object = (variables.object ?? {}) as Variables;
         switch (name) {
             case "Me":
-                return { me: [{ id: 1, username: "tester" }] };
+                return { me: [this.user] };
             case "LibraryPage": {
                 const where = variables.where as { updated_at?: { _gt: string } };
                 const since = where.updated_at ? Date.parse(where.updated_at._gt) : null;

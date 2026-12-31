@@ -11,7 +11,7 @@ import {
     LISTS_PAGE_SIZE,
     type HcList,
 } from "@/lib/hardcover/library";
-import { getMe } from "@/lib/hardcover/me";
+import { getLibraryAccount, rememberAccount } from "@/lib/hardcover/me";
 import { backfillOwnedList } from "@/lib/list-membership";
 import { log } from "@/lib/log";
 import { isPushEnabled, pushOutbox } from "./push";
@@ -92,7 +92,7 @@ async function pull({ trigger, confirmDeletions = false }: PullOptions): Promise
     let step = "checking the Hardcover account";
 
     try {
-        const me = await getMe();
+        const me = await getLibraryAccount();
 
         // Library
         const since = run.cursor ? new Date(Date.parse(run.cursor) - CURSOR_OVERLAP_MS).toISOString() : null;
@@ -105,6 +105,7 @@ async function pull({ trigger, confirmDeletions = false }: PullOptions): Promise
 
             step = `saving library page ${page}`;
             db.transaction((tx) => {
+                rememberAccount(tx, me);
                 for (const row of rows) {
                     seenEntryIds.add(String(row.id));
                     newestUpdate = laterOf(newestUpdate, row.updated_at);
@@ -189,7 +190,7 @@ async function pull({ trigger, confirmDeletions = false }: PullOptions): Promise
         // Push after the pull, so conflict checks compare against what Hardcover has right now.
         if (isPushEnabled()) {
             step = "sending changes to Hardcover";
-            const pushed = await pushOutbox();
+            const pushed = await pushOutbox(me.id);
             stats.pushed = pushed.pushed;
             stats.pushFailed = pushed.failed;
             stats.conflicts = pushed.conflicts;
@@ -216,6 +217,7 @@ function describeFailure(error: unknown, step: string): { message: string; detai
         const messages: Partial<Record<HardcoverError["kind"], string>> = {
             missing_token: "No Hardcover API key. Add HARDCOVER_API_KEY to Doppler and restart the app.",
             unauthorized: "Hardcover rejected the API key. It may have expired.",
+            wrong_account: `${error.message} Nothing was changed. Put the right key in Doppler and restart the app.`,
             rate_limited: error.resetsAt ? "Hardcover's daily request limit is used up." : "Hardcover is rate limiting us.",
             network: "Couldn't reach Hardcover.",
         };

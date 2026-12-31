@@ -11,7 +11,7 @@ const AUTO_SYNC_AFTER_MS = HOUR_MS;
 /** After a failure, auto-sync waits this long before trying again. */
 const FAILURE_COOLDOWN_MS = 15 * MINUTE_MS;
 /** Failures that retrying won't fix. Auto-sync stays off until a manual sync succeeds. */
-const NEEDS_PERSON = new Set(["missing_token", "unauthorized", "needs_confirmation"]);
+const NEEDS_PERSON = new Set(["missing_token", "unauthorized", "wrong_account", "needs_confirmation"]);
 
 export interface SyncStatus {
     running: boolean;

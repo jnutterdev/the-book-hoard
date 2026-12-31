@@ -11,6 +11,8 @@ const MAX_ATTEMPTS = 4;
 export type HardcoverErrorKind =
     | "missing_token"
     | "unauthorized"
+    /** The key works, but it belongs to a different account than this library. */
+    | "wrong_account"
     | "rate_limited"
     | "network"
     | "http"
