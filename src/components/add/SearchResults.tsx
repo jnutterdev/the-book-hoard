@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { MatchCover } from "@/components/ui/MatchCover";
 import { CARD, LINK, PRIMARY } from "@/components/ui/styles";
 import type { BookSearch, FoundBook } from "@/lib/add-book";
 
@@ -38,11 +38,7 @@ export function SearchResults({ results, disabled, onAdd }: Props) {
             ))}
             {results.found.map((book) => (
                 <li key={book.hcBookId} className="flex items-center gap-4">
-                    {book.imageUrl ? (
-                        <Image src={book.imageUrl} alt="" width={48} height={72} className="h-18 w-12 shrink-0 object-cover" />
-                    ) : (
-                        <div className="h-18 w-12 shrink-0 bg-brand-line" />
-                    )}
+                    <MatchCover url={book.imageUrl} />
                     <div className="min-w-0 flex-1">
                         <p className="font-bold">{book.title}</p>
                         <p className="text-sm text-brand-muted">{byline(book.authors, book.year)}</p>

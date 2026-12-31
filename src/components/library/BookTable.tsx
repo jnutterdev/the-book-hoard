@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEventHandler } from "react";
 import { createColumnHelper, rowSelectionFeature, tableFeatures, useTable, type RowSelectionState } from "@tanstack/react-table";
+import { BookCover } from "@/components/ui/BookCover";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { LibraryRow } from "@/lib/library-rows";
 import { publishedYear } from "@/lib/library-sort";
@@ -70,11 +70,7 @@ const dataColumns = [
             const book = row.original;
             return (
                 <Link href={`/books/${book.bookId}`} className="group flex items-center gap-3">
-                    {book.coverUrl ? (
-                        <Image src={book.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />
-                    ) : (
-                        <div className="h-15 w-10 shrink-0 bg-brand-line" />
-                    )}
+                    <BookCover book={book} size="table" />
                     <div className="min-w-0">
                         <p className="truncate font-bold group-hover:text-brand-accent">{book.title}</p>
                         <p className="truncate text-brand-muted">{book.authors.join(", ") || "Unknown author"}</p>
