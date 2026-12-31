@@ -1,6 +1,14 @@
+import { cacheLife } from "next/cache";
 import { TornEdge } from "@/components/ui/Band";
 import { Print } from "@/components/ui/Print";
 import { BAND_LINK } from "@/components/ui/styles";
+
+/** Cached so the footer stays in the static shell, but still rolls over in January without a rebuild. */
+async function CurrentYear() {
+    "use cache";
+    cacheLife("hours");
+    return new Date().getFullYear();
+}
 
 export function SiteFooter() {
     return (
@@ -15,6 +23,12 @@ export function SiteFooter() {
                             The Metropolitan Museum of Art
                         </a>
                         .
+                    </p>
+                    <p>
+                        © <CurrentYear /> The Book Hoard · Built by{" "}
+                        <a href="https://ashtephra.com" className={BAND_LINK}>
+                            ashtephra
+                        </a>
                     </p>
                 </div>
                 <Print

@@ -3,14 +3,16 @@
  * an area, so everything in it stays readable without each component knowing.
  *
  * The site header sits on top of a page's first band (see PageBand), so its colors
- * have to suit that band.
+ * have to suit that band. After a navigation, Next keeps the last few pages in the
+ * DOM with an inline `display: none`, so those have to be skipped or their colors
+ * mix with the current page's.
  */
 :root {
   --paper: var(--color-brand-surface);
   --ink: var(--color-brand-text);
 }
 
-body:has([data-page-band="forest"]) > header {
+body:has(> :not([style*="display: none"]) [data-page-band="forest"]) > header {
   --color-brand-surface: var(--ink);
   --color-brand-text: var(--paper);
   --color-brand-soft: var(--paper);
@@ -28,8 +30,8 @@ body:has([data-page-band="forest"]) > header {
 
 /* Moss and sand: ink only. Muted text and red are too faint there. */
 .ink-tones,
-body:has([data-page-band="sand"]) > header,
-body:has([data-page-band="moss"]) > header {
+body:has(> :not([style*="display: none"]) [data-page-band="sand"]) > header,
+body:has(> :not([style*="display: none"]) [data-page-band="moss"]) > header {
   --color-brand-soft: var(--ink);
   --color-brand-muted: var(--ink);
   --color-brand-line-strong: var(--ink);
