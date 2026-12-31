@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PAGE_TITLE } from "@/components/ui/styles";
 import { ListCard } from "@/components/lists/ListCard";
 import { NewList } from "@/components/lists/NewList";
 import { hiddenListCount, listSummaries } from "@/lib/lists";
@@ -49,7 +50,7 @@ async function AllLists({ searchParams }: { searchParams: Promise<Record<string,
 export default function ListsPage(props: PageProps<"/lists">) {
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
-            <h1 className="text-3xl font-extrabold tracking-tight">Lists</h1>
+            <h1 className={PAGE_TITLE}>Lists</h1>
             <Suspense fallback={<p className="text-brand-muted">Gathering lists…</p>}>
                 <AllLists searchParams={props.searchParams} />
             </Suspense>

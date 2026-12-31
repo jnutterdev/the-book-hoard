@@ -7,12 +7,12 @@ interface StatusInfo {
 }
 
 export const STATUS_INFO: Record<ReadingStatus, StatusInfo> = {
-    [READING_STATUS.wantToRead]: { label: "Want to read", chipClass: "bg-status-want/15 text-status-want" },
-    [READING_STATUS.reading]: { label: "Reading", chipClass: "bg-status-reading/15 text-status-reading" },
-    [READING_STATUS.read]: { label: "Read", chipClass: "bg-status-read/15 text-status-read" },
-    [READING_STATUS.paused]: { label: "Paused", chipClass: "bg-status-paused/15 text-status-paused" },
-    [READING_STATUS.didNotFinish]: { label: "Did not finish", chipClass: "bg-status-dnf/15 text-status-dnf" },
-    [READING_STATUS.ignored]: { label: "Ignored", chipClass: "bg-status-ignored/15 text-status-ignored" },
+    [READING_STATUS.wantToRead]: { label: "Want to read", chipClass: "border-brand-text bg-status-want text-brand-text" },
+    [READING_STATUS.reading]: { label: "Reading", chipClass: "border-brand-text bg-status-reading text-brand-text" },
+    [READING_STATUS.read]: { label: "Read", chipClass: "border-status-read bg-status-read text-brand-surface" },
+    [READING_STATUS.paused]: { label: "Paused", chipClass: "border-brand-text bg-status-paused text-brand-text" },
+    [READING_STATUS.didNotFinish]: { label: "Did not finish", chipClass: "border-brand-text bg-brand-surface text-brand-text" },
+    [READING_STATUS.ignored]: { label: "Ignored", chipClass: "border-dashed border-brand-line-strong bg-transparent text-brand-muted" },
 };
 
 export const STATUS_ORDER: ReadingStatus[] = [

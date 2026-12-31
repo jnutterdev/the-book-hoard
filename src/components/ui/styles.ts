@@ -1,0 +1,30 @@
+/** Class names shared across screens, so a button or field looks the same everywhere. */
+
+export const CARD = "border border-brand-line bg-brand-surface";
+
+export const INPUT =
+    "w-full min-w-0 border border-brand-line-strong bg-brand-surface px-3 py-2 text-base text-brand-text";
+
+const PRIMARY_BASE =
+    "border border-brand-accent bg-brand-accent font-bold text-brand-on-accent transition-colors hover:border-brand-accent-alt hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50";
+const SECONDARY_BASE =
+    "border border-brand-line-strong bg-brand-surface font-bold text-brand-text transition-colors hover:border-brand-text hover:bg-brand-ground disabled:cursor-not-allowed disabled:opacity-50";
+
+export const PRIMARY = `${PRIMARY_BASE} px-4 py-1.5`;
+export const PRIMARY_SMALL = `${PRIMARY_BASE} px-3 py-1 text-sm`;
+export const SECONDARY = `${SECONDARY_BASE} px-4 py-1.5`;
+export const SECONDARY_SMALL = `${SECONDARY_BASE} px-3 py-1 text-sm`;
+export const SECONDARY_TINY = `${SECONDARY_BASE} px-2 py-0.5 text-xs`;
+
+/** One choice out of a row: filter tabs, sort links, page numbers, and the status picker. */
+export const OPTION = "border border-brand-line-strong px-3 py-1 text-sm text-brand-text transition-colors hover:bg-brand-surface";
+export const OPTION_ACTIVE = "border border-brand-text bg-brand-text px-3 py-1 text-sm font-bold text-brand-surface";
+
+/** A small fact, like a book count or "Ranked". */
+export const TAG = "border border-brand-line-strong bg-brand-surface px-2.5 py-1 text-brand-text";
+
+export const LINK = "text-brand-accent underline decoration-1 underline-offset-4 hover:text-brand-accent-alt hover:decoration-2";
+
+/** The page's main heading. The red first letter only works on parchment and cards. */
+export const PAGE_TITLE = "font-heading text-5xl leading-none font-semibold pb-1 first-letter:text-brand-rubric";
+export const SECTION_TITLE = "font-heading text-2xl leading-tight font-semibold";

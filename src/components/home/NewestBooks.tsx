@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { LINK, SECTION_TITLE } from "@/components/ui/styles";
 import { recentlyAdded } from "@/lib/library-rows";
 
 const COUNT = 12;
@@ -12,10 +13,10 @@ export async function NewestBooks() {
     if (books.length === 0) return null;
 
     return (
-        <section className="flex flex-col gap-3 rounded-2xl border border-brand-line bg-brand-surface p-6">
+        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-6">
             <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-sm font-bold tracking-widest text-brand-muted uppercase">Newly hoarded</h2>
-                <Link href="/library" className="text-sm font-bold text-brand-accent hover:text-brand-accent-alt">
+                <h2 className={SECTION_TITLE}>Newly hoarded</h2>
+                <Link href="/library" className={`text-sm font-bold ${LINK}`}>
                     See all →
                 </Link>
             </div>
@@ -33,10 +34,10 @@ export async function NewestBooks() {
                                     alt=""
                                     width={96}
                                     height={144}
-                                    className="h-36 w-24 rounded object-cover shadow-md transition group-hover:-translate-y-1"
+                                    className="h-36 w-24 object-cover shadow-md transition group-hover:-translate-y-1"
                                 />
                             ) : (
-                                <div className="flex h-36 w-24 items-center justify-center overflow-hidden rounded bg-brand-line p-2 text-center text-xs text-brand-muted">
+                                <div className="flex h-36 w-24 items-center justify-center overflow-hidden bg-brand-line p-2 text-center text-xs text-brand-muted">
                                     <span className="line-clamp-5">{book.title}</span>
                                 </div>
                             )}
@@ -50,5 +51,5 @@ export async function NewestBooks() {
 }
 
 export function NewestBooksFallback() {
-    return <div className="h-60 rounded-2xl border border-brand-line bg-brand-surface" />;
+    return <div className="h-60 border border-brand-line bg-brand-surface" />;
 }

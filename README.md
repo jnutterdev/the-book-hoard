@@ -1,7 +1,5 @@
 # The Book Hoard
 
-<img src="public/art/dragon-sleeping-on-books.png" alt="A chibi dragon asleep on a pile of books" width="160">
-
 A personal library app that runs on your own computer and stays in sync with [Hardcover](https://hardcover.app).
 
 - Browse, search, and sort your library, with bulk edits for owned books and lists

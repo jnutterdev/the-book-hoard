@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { SECTION_TITLE } from "@/components/ui/styles";
 import { getSyncQueue, type QueueItem } from "@/lib/sync/queue";
 import { ApprovalChoices, ConflictChoices, DiscardChoice, FailedChoices, StartSendingButton } from "./QueueActions";
 
@@ -15,9 +17,9 @@ function BookTitle({ href, title }: { href: string | null; title: string }) {
 
 function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
     return (
-        <section className="flex flex-col gap-3 rounded-2xl border border-brand-line bg-brand-surface p-4">
+        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-4">
             <div>
-                <h2 className="text-lg font-extrabold">{title}</h2>
+                <h2 className={SECTION_TITLE}>{title}</h2>
                 {hint ? <p className="text-sm text-brand-muted">{hint}</p> : null}
             </div>
             {children}
@@ -30,7 +32,7 @@ function LongText({ text }: { text: string }) {
     return (
         <p
             tabIndex={0}
-            className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-brand-line p-3 text-sm wrap-anywhere whitespace-pre-line text-brand-soft"
+            className="mt-2 max-h-60 overflow-y-auto border border-brand-line p-3 text-sm wrap-anywhere whitespace-pre-line text-brand-soft"
         >
             {text}
         </p>
@@ -45,9 +47,9 @@ function ItemRow({ item, actions }: { item: QueueItem; actions?: ReactNode }) {
                 <p className="text-sm text-brand-soft">{item.change}</p>
                 {item.text ? <LongText text={item.text} /> : null}
                 {item.lastError ? (
-                    <p className="text-xs text-status-dnf">
+                    <ErrorText className="text-xs">
                         {item.lastError} · tried {item.attempts}×
-                    </p>
+                    </ErrorText>
                 ) : null}
             </div>
             {actions}

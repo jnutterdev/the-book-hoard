@@ -13,13 +13,11 @@ import {
     skipImportRow,
     type ImportActionResult,
 } from "@/app/actions/import";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { PRIMARY_SMALL, SECONDARY_SMALL } from "@/components/ui/styles";
 import type { ImportChoice } from "@/db/schema";
 import type { DiffField } from "@/lib/import/plan";
 
-const PRIMARY =
-    "rounded-full bg-brand-accent px-3 py-1 text-sm font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50";
-const SECONDARY =
-    "rounded-full border border-brand-line-strong px-3 py-1 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-50";
 const LINK = "text-xs text-brand-muted hover:text-brand-text hover:underline disabled:opacity-50";
 
 function useAction() {
@@ -33,18 +31,14 @@ function useAction() {
     return { pending, error, run };
 }
 
-function ErrorText({ error }: { error: string | null }) {
-    return error ? <p className="text-xs text-status-dnf">{error}</p> : null;
-}
-
 export function PickButton({ rowId, hcBookId }: { rowId: string; hcBookId: number }) {
     const { pending, error, run } = useAction();
     return (
         <div className="flex flex-col items-end gap-1">
-            <button type="button" disabled={pending} className={PRIMARY} onClick={() => run(() => pickMatch(rowId, hcBookId))}>
+            <button type="button" disabled={pending} className={PRIMARY_SMALL} onClick={() => run(() => pickMatch(rowId, hcBookId))}>
                 This one
             </button>
-            <ErrorText error={error} />
+            <ErrorText className="text-xs">{error}</ErrorText>
         </div>
     );
 }
@@ -66,16 +60,16 @@ export function ReviewTools({ rowId, defaultQuery }: { rowId: string; defaultQue
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     aria-label="Search Hardcover"
-                    className="min-w-0 flex-1 rounded-full border border-brand-line-strong bg-brand-crust px-3 py-1 text-sm"
+                    className="min-w-0 flex-1 border border-brand-line-strong bg-brand-surface px-3 py-1 text-sm"
                 />
-                <button type="submit" disabled={pending} className={SECONDARY}>
+                <button type="submit" disabled={pending} className={SECONDARY_SMALL}>
                     {pending ? "Searching…" : "Search again"}
                 </button>
-                <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => skipImportRow(rowId))}>
+                <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => skipImportRow(rowId))}>
                     Skip
                 </button>
             </form>
-            <ErrorText error={error} />
+            <ErrorText className="text-xs">{error}</ErrorText>
         </div>
     );
 }
@@ -87,7 +81,7 @@ export function NotThisBook({ rowId }: { rowId: string }) {
             <button type="button" disabled={pending} className={LINK} onClick={() => run(() => sendBackToReview(rowId))}>
                 Wrong book?
             </button>
-            <ErrorText error={error} />
+            <ErrorText className="text-xs">{error}</ErrorText>
         </span>
     );
 }
@@ -114,8 +108,8 @@ export function SidePicker({
             onClick={() => run(() => chooseSide(rowId, field, value))}
             className={
                 choice === value
-                    ? "rounded-xl border-2 border-brand-accent bg-brand-accent/10 px-3 py-1 text-left text-sm"
-                    : "rounded-xl border-2 border-brand-line px-3 py-1 text-left text-sm hover:border-brand-line-strong"
+                    ? "border-2 border-brand-accent bg-brand-accent/10 px-3 py-1 text-left text-sm"
+                    : "border-2 border-brand-line px-3 py-1 text-left text-sm hover:border-brand-line-strong"
             }
         >
             <span className="block text-xs text-brand-muted">{source}</span>
@@ -128,7 +122,7 @@ export function SidePicker({
                 {option("import", importLabel, "StoryGraph")}
                 {option("current", currentLabel, "Keep current")}
             </div>
-            <ErrorText error={error} />
+            <ErrorText className="text-xs">{error}</ErrorText>
         </div>
     );
 }
@@ -137,13 +131,13 @@ export function ChooseAll({ importId }: { importId: string }) {
     const { pending, error, run } = useAction();
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => chooseAll(importId, "import"))}>
+            <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => chooseAll(importId, "import"))}>
                 StoryGraph for all
             </button>
-            <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => chooseAll(importId, "current"))}>
+            <button type="button" disabled={pending} className={SECONDARY_SMALL} onClick={() => run(() => chooseAll(importId, "current"))}>
                 Keep current for all
             </button>
-            <ErrorText error={error} />
+            <ErrorText className="text-xs">{error}</ErrorText>
         </div>
     );
 }
@@ -159,7 +153,7 @@ export function CommitBar({ importId, ready, blocker }: { importId: string; read
                 <button
                     type="button"
                     disabled={!ready || pending}
-                    className={PRIMARY}
+                    className={PRIMARY_SMALL}
                     onClick={() =>
                         startTransition(async () => {
                             const result = await commitStoryGraphImport(importId);
@@ -179,7 +173,7 @@ export function CommitBar({ importId, ready, blocker }: { importId: string; read
                 <button
                     type="button"
                     disabled={pending}
-                    className={SECONDARY}
+                    className={SECONDARY_SMALL}
                     onClick={() =>
                         startTransition(async () => {
                             const result = await discardStoryGraphImport(importId);

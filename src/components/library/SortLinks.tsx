@@ -23,8 +23,8 @@ export function SortLinks({ path, params, sort }: Props) {
                         aria-current={isActive ? "true" : undefined}
                         className={
                             isActive
-                                ? "rounded-full bg-brand-line/60 px-2.5 py-0.5 font-bold text-brand-text"
-                                : "rounded-full px-2.5 py-0.5 text-brand-muted hover:text-brand-text"
+                                ? "border border-brand-text bg-brand-text px-2.5 py-0.5 font-bold text-brand-surface"
+                                : "border border-transparent px-2.5 py-0.5 text-brand-text hover:border-brand-line-strong"
                         }
                     >
                         {option.label}

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addHardcoverBook, addTypedBook, findBook, type Result } from "@/app/actions/add-book";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { StatusIcon } from "@/components/ui/StatusChip";
+import { CARD, INPUT, LINK, OPTION, PRIMARY, SECONDARY } from "@/components/ui/styles";
 import { Switch } from "@/components/book/EntryControls";
 import { READING_STATUS, type ReadingStatus } from "@/db/schema";
 import type { AddResult, BookSearch } from "@/lib/add-book";
 import { readSearchTerm } from "@/lib/import/isbn";
 import { STATUS_INFO, STATUS_ORDER } from "@/lib/reading-status";
 import { SearchResults } from "./SearchResults";
-import { CARD, INPUT, PRIMARY, SECONDARY } from "./styles";
 import { BLANK_BOOK, TypeItIn, type TypedBook } from "./TypeItIn";
 
 interface AddOptions {
@@ -26,12 +28,12 @@ type Outcome =
     | (Extract<AddResult, { kind: "duplicate" }> & { again: Add });
 
 function OutcomeMessage({ outcome, disabled, onAddAnyway }: { outcome: Outcome; disabled: boolean; onAddAnyway: (add: Add) => void }) {
-    if (outcome.kind === "error") return <p className="text-status-dnf">{outcome.message}</p>;
+    if (outcome.kind === "error") return <ErrorText>{outcome.message}</ErrorText>;
     if (outcome.kind === "added") {
         return (
             <p>
                 Added{" "}
-                <Link href={`/books/${outcome.bookId}`} className="font-bold text-brand-accent hover:underline">
+                <Link href={`/books/${outcome.bookId}`} className={`font-bold ${LINK}`}>
                     {outcome.title}
                 </Link>
                 . {outcome.localOnly ? "It stays here only." : "It's waiting to go to Hardcover."}
@@ -42,7 +44,7 @@ function OutcomeMessage({ outcome, disabled, onAddAnyway }: { outcome: Outcome; 
         <div className="flex flex-wrap items-center gap-3">
             <p>
                 {outcome.certain ? "You already have " : "This looks like a book you already have: "}
-                <Link href={`/books/${outcome.book.bookId}`} className="font-bold text-brand-accent hover:underline">
+                <Link href={`/books/${outcome.book.bookId}`} className={`font-bold ${LINK}`}>
                     {outcome.book.title}
                 </Link>
                 .
@@ -110,7 +112,7 @@ export function AddBook() {
         <div className="flex flex-col gap-6">
             <form
                 role="search"
-                className={CARD}
+                className={`flex flex-col gap-4 p-4 ${CARD}`}
                 onSubmit={(event) => {
                     event.preventDefault();
                     search();
@@ -155,10 +157,11 @@ export function AddBook() {
                             onClick={() => setStatus(value)}
                             className={
                                 value === status
-                                    ? `rounded-full px-3 py-1 text-sm font-bold ring-2 ring-current ${STATUS_INFO[value].chipClass}`
-                                    : "rounded-full border border-brand-line px-3 py-1 text-sm text-brand-muted hover:text-brand-text"
+                                    ? `inline-flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ring-2 ring-brand-text ${STATUS_INFO[value].chipClass}`
+                                    : OPTION
                             }
                         >
+                            {value === status ? <StatusIcon status={value} /> : null}
                             {STATUS_INFO[value].label}
                         </button>
                     ))}

@@ -1,36 +1,56 @@
 @import "tailwindcss";
 
-/* Catppuccin Mocha, named by role. Raw palette names live in the comments. */
+/* Medieval halftone palette, named by role. /pattern-lib reads these names, values, and notes. */
 @theme {
-  --font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-heading: "Grenze", Georgia, serif;
 
-  --color-brand-crust: #11111b; /* crust: sidebar, text on accent */
-  --color-brand-ground: #181825; /* mantle: page background */
-  --color-brand-surface: #1e1e2e; /* base: cards */
-  --color-brand-line: #313244; /* surface0: borders, chips */
-  --color-brand-line-strong: #45475a; /* surface1: inputs, outlined buttons */
-  --color-brand-faint: #7f849c; /* overlay1: decorative only, not body text */
-  --color-brand-muted: #a6adc8; /* subtext0: secondary text */
-  --color-brand-soft: #bac2de; /* subtext1 */
-  --color-brand-text: #cdd6f4; /* text */
-  --color-brand-accent: #cba6f7; /* mauve */
-  --color-brand-accent-alt: #f5c2e7; /* pink: hover */
-  --color-brand-info: #89dceb; /* sky: sync robot */
+  --color-brand-ground: #eae2d3; /* page background: parchment */
+  --color-brand-surface: #f6f2f1; /* cards and fields, and text on forest or ink */
+  --color-brand-forest: #3a4a3f; /* dark bands */
+  --color-brand-moss: #91a673; /* light bands: ink text only */
+  --color-brand-sand: #ae8f60; /* sync band: ink text only */
+  --color-brand-text: #2a2725; /* text, print ink, and the footer */
+  --color-brand-soft: #4e4840; /* secondary text on parchment and cards */
+  --color-brand-muted: #5f574d; /* quiet text on parchment and cards */
+  --color-brand-line: #a39780; /* decorative rules, never the only edge of a control */
+  --color-brand-line-strong: #5f574d; /* borders of fields and buttons */
+  --color-brand-accent: #3a4a3f; /* main buttons and links */
+  --color-brand-accent-alt: #2a2725; /* hover on main buttons and links */
+  --color-brand-on-accent: #f6f2f1; /* text on main buttons */
+  --color-brand-rubric: #9c2b1e; /* manuscript red: initials, stars, current page. Parchment and cards only */
+  --color-brand-danger: #9c2b1e; /* errors, always with an icon and words */
 
-  --color-status-want: #89b4fa; /* blue */
-  --color-status-reading: #fab387; /* peach */
-  --color-status-read: #a6e3a1; /* green */
-  --color-status-paused: #f9e2af; /* yellow */
-  --color-status-dnf: #f38ba8; /* red */
-  --color-status-ignored: #7f849c; /* overlay1 */
+  --color-status-want: #f6f2f1; /* want to read */
+  --color-status-reading: #91a673; /* reading */
+  --color-status-read: #3a4a3f; /* read */
+  --color-status-paused: #ae8f60; /* paused */
+}
+
+/* Fades a block of color out through halftone dots, densest at the bottom. */
+@utility dot-fade {
+  mask: url("/textures/dots.svg") 0 100% / 10px 160px repeat-x;
 }
 
 @layer base {
-  html {
-    color-scheme: dark;
+  :root {
+    color-scheme: light;
+    accent-color: var(--color-brand-accent);
+    --focus-ring: var(--color-brand-text);
   }
 
   body {
     @apply bg-brand-ground text-brand-text font-sans antialiased;
+    background-image: url("/textures/grain.png");
+    background-size: 220px 220px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    @apply text-brand-muted opacity-100;
   }
 }

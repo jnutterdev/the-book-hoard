@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PAGE_TITLE } from "@/components/ui/styles";
 import { AddBook } from "@/components/add/AddBook";
 
 export const metadata: Metadata = { title: "Add a book" };
@@ -11,7 +12,7 @@ export default function AddBookPage() {
                 ← Library
             </Link>
             <div>
-                <h1 className="text-3xl font-extrabold tracking-tight">Add a book</h1>
+                <h1 className={PAGE_TITLE}>Add a book</h1>
                 <p className="text-brand-muted">Look it up on Hardcover first. If it isn&rsquo;t there, type it in.</p>
             </div>
             <AddBook />

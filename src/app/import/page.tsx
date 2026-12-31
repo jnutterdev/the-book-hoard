@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { desc, isNull } from "drizzle-orm";
+import { LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { imports } from "@/db/schema";
 import { UploadForm } from "@/components/import/UploadForm";
@@ -28,13 +28,13 @@ async function PastImports() {
 
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-extrabold">Past imports</h2>
+            <h2 className={SECTION_TITLE}>Past imports</h2>
             <ul className="flex flex-col gap-2">
                 {rows.map((row) => (
                     <li key={row.id}>
                         <Link
                             href={`/import/${row.id}`}
-                            className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl border border-brand-line bg-brand-surface p-4 hover:border-brand-line-strong"
+                            className="flex flex-wrap items-baseline justify-between gap-2 border border-brand-line bg-brand-surface p-4 hover:border-brand-line-strong"
                         >
                             <span className="font-bold">{row.filename}</span>
                             <span className="text-sm text-brand-muted">
@@ -51,19 +51,16 @@ async function PastImports() {
 export default function ImportPage() {
     return (
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-            <header className="flex items-center gap-4">
-                <Image src="/art/dragon-sleeping-on-books.png" alt="" width={72} height={68} className="h-auto w-18" />
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight">Import</h1>
-                    <p className="text-brand-muted">
-                        Bring in a StoryGraph export. Goodreads comes later, once digital and physical copies are sorted out.
-                    </p>
-                </div>
+            <header>
+                <h1 className={PAGE_TITLE}>Import</h1>
+                <p className="text-brand-muted">
+                    Bring in a StoryGraph export. Goodreads comes later, once digital and physical copies are sorted out.
+                </p>
             </header>
             <UploadForm />
             <p className="text-sm text-brand-muted">
                 Just one book?{" "}
-                <Link href="/library/add" className="text-brand-accent hover:underline">
+                <Link href="/library/add" className={LINK}>
                     Add it by hand
                 </Link>
             </p>

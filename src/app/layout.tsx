@@ -17,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href="https://fonts.bunny.net" />
         <link
           rel="stylesheet"
-          href="https://fonts.bunny.net/css?family=nunito:400,600,700,800&display=swap"
+          href="https://fonts.bunny.net/css?family=grenze:500,600|hanken-grotesk:400,500,600,700&display=swap"
         />
       </head>
       <body className="min-h-full flex flex-col">

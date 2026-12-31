@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
 import type { ImportCandidate, ParsedImportRow, ReadingStatus } from "@/db/schema";
 import {
     ChooseAll,
@@ -22,8 +23,8 @@ export const metadata: Metadata = { title: "Review import" };
 const COVER_HOST = "https://assets.hardcover.app/";
 
 function Cover({ url }: { url: string | null }) {
-    if (!url || !url.startsWith(COVER_HOST)) return <div className="h-15 w-10 shrink-0 rounded bg-brand-line" />;
-    return <Image src={url} alt="" width={40} height={60} className="h-15 w-10 shrink-0 rounded object-cover" />;
+    if (!url || !url.startsWith(COVER_HOST)) return <div className="h-15 w-10 shrink-0 bg-brand-line" />;
+    return <Image src={url} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />;
 }
 
 function statusLabel(status: number | null): string {
@@ -51,9 +52,9 @@ function rowLine(parsed: ParsedImportRow): string {
 
 function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
     return (
-        <section className="flex flex-col gap-3 rounded-2xl border border-brand-line bg-brand-surface p-4">
+        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-4">
             <div>
-                <h2 className="text-lg font-extrabold">{title}</h2>
+                <h2 className={SECTION_TITLE}>{title}</h2>
                 {hint ? <p className="text-sm text-brand-muted">{hint}</p> : null}
             </div>
             {children}
@@ -182,7 +183,7 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
                                         {rowLine(row.parsed)} · {statusLabel(row.parsed.status)}
                                         {row.parsed.owned && row.parsed.physical ? " · owned" : ""}
                                     </p>
-                                    {row.note ? <p className="text-xs text-brand-faint">{row.note}</p> : null}
+                                    {row.note ? <p className="text-xs text-brand-muted">{row.note}</p> : null}
                                 </div>
                                 {row.candidates.length > 0 ? (
                                     <ul className="flex flex-col gap-2 pl-2">
@@ -281,8 +282,8 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
             ) : null}
 
             {preview.unchanged.length > 0 ? (
-                <details className="rounded-2xl border border-brand-line bg-brand-surface p-4">
-                    <summary className="cursor-pointer font-extrabold">Already up to date ({preview.unchanged.length})</summary>
+                <details className="border border-brand-line bg-brand-surface p-4">
+                    <summary className="cursor-pointer font-bold">Already up to date ({preview.unchanged.length})</summary>
                     <ul className="mt-3 flex flex-col gap-1 text-sm text-brand-soft">
                         {preview.unchanged.map((plan) => (
                             <li key={plan.rowId}>
@@ -295,12 +296,12 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
             ) : null}
 
             {preview.skipped.length > 0 ? (
-                <details className="rounded-2xl border border-brand-line bg-brand-surface p-4">
-                    <summary className="cursor-pointer font-extrabold">Skipped ({preview.skipped.length})</summary>
+                <details className="border border-brand-line bg-brand-surface p-4">
+                    <summary className="cursor-pointer font-bold">Skipped ({preview.skipped.length})</summary>
                     <ul className="mt-3 flex flex-col gap-1 text-sm text-brand-soft">
                         {preview.skipped.map((row) => (
                             <li key={row.rowId}>
-                                {row.title} <span className="text-brand-faint">· {row.note}</span>
+                                {row.title} <span className="text-brand-muted">· {row.note}</span>
                             </li>
                         ))}
                     </ul>
@@ -317,7 +318,7 @@ export default function ImportReviewPage(props: PageProps<"/import/[id]">) {
                 <Link href="/import" className="text-sm text-brand-muted hover:text-brand-text">
                     ← Imports
                 </Link>
-                <h1 className="text-3xl font-extrabold tracking-tight">Review import</h1>
+                <h1 className={PAGE_TITLE}>Review import</h1>
             </header>
             <Suspense fallback={<p className="text-brand-muted">Loading the import…</p>}>
                 <ImportReview params={props.params} />

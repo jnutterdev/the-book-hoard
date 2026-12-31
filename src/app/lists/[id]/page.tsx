@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PAGE_TITLE, TAG } from "@/components/ui/styles";
 import { BookTable } from "@/components/library/BookTable";
 import { SortLinks } from "@/components/library/SortLinks";
 import { ListSettings } from "@/components/lists/ListSettings";
@@ -33,18 +34,18 @@ async function ListBooks({ params, searchParams }: PageProps<"/lists/[id]">) {
                 <Link href="/lists" className="text-sm text-brand-muted hover:text-brand-text">
                     ← Lists
                 </Link>
-                <h1 className="text-3xl font-extrabold tracking-tight">{list.name}</h1>
+                <h1 className={PAGE_TITLE}>{list.name}</h1>
                 <p className="text-brand-muted">
                     {rows.length} {rows.length === 1 ? "book" : "books"}
                     {list.description ? ` · ${list.description}` : ""}
                 </p>
                 <div className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
-                    <span className="rounded-full bg-brand-line px-2.5 py-1 text-brand-soft">
+                    <span className={TAG}>
                         {list.onHardcover ? "On Hardcover" : "Here only"}
                     </span>
-                    {list.ranked ? <span className="rounded-full bg-brand-line px-2.5 py-1 text-brand-soft">Ranked</span> : null}
+                    {list.ranked ? <span className={TAG}>Ranked</span> : null}
                     {list.hidden ? (
-                        <span className="rounded-full bg-status-paused/20 px-2.5 py-1 text-status-paused">Hidden</span>
+                        <span className="border border-brand-text bg-brand-sand px-2.5 py-1 text-brand-text">Hidden</span>
                     ) : null}
                 </div>
             </div>

@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { INPUT, SECONDARY_SMALL } from "@/components/ui/styles";
 import { sortHref, type SortDir, type SortKey } from "@/lib/library-sort";
 
 interface Props {
@@ -29,11 +30,11 @@ export function SearchBox({ path, search, params, sort }: Props) {
                 maxLength={200}
                 aria-label="Search by title or author"
                 placeholder="Title or author"
-                className="min-w-0 flex-1 rounded-full border border-brand-line-strong bg-brand-ground px-4 py-1.5 text-base text-brand-text placeholder:text-brand-faint focus:border-brand-accent focus:outline-none sm:max-w-sm"
+                className={`min-w-0 flex-1 sm:max-w-sm ${INPUT}`}
             />
             <button
                 type="submit"
-                className="rounded-full border border-brand-line-strong px-3 py-1.5 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40"
+                className={SECONDARY_SMALL}
             >
                 Search
             </button>

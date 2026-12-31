@@ -1,4 +1,6 @@
 import { connection } from "next/server";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { SECTION_TITLE } from "@/components/ui/styles";
 import { BACKUPS_KEPT, getBackupSummary } from "@/lib/backup";
 
 export async function BackupStatus() {
@@ -9,10 +11,10 @@ export async function BackupStatus() {
         : null;
 
     return (
-        <section className="flex flex-col gap-2 rounded-2xl border border-brand-line bg-brand-surface p-4">
-            <h2 className="text-lg font-extrabold">Backups</h2>
+        <section className="flex flex-col gap-2 border border-brand-line bg-brand-surface p-4">
+            <h2 className={SECTION_TITLE}>Backups</h2>
             {error ? (
-                <p className="font-bold wrap-anywhere text-status-dnf">The last backup didn&rsquo;t work: {error}</p>
+                <ErrorText className="font-bold wrap-anywhere">The last backup didn&rsquo;t work: {error}</ErrorText>
             ) : null}
             <p className="text-brand-soft">
                 {latest ? `Last saved ${latest}. ${count} of up to ${BACKUPS_KEPT} kept.` : "No backups yet."}
