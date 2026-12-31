@@ -67,7 +67,7 @@ class Size:
     cell: float  # dot spacing in CSS pixels, or 0 for plain line work
 
 
-SIZES = [Size(176, 2.2), Size(64, 0), Size(40, 0)]
+SIZES = [Size(264, 2.7), Size(176, 2.2), Size(64, 0), Size(40, 0)]
 
 
 @dataclass(frozen=True)
@@ -94,6 +94,7 @@ SCENES = [
     Scene("griffin", 336196, (0.02, 0.01, 0.985, 0.93), Size(500, 3.55), Size(340, 3), 0.70, (0.02, 0.02, 0.02, 0.02), 0.7, 1.0),
     Scene("michael", 360117, (0.02, 0.03, 0.98, 0.40), Size(1040, 4.7), Size(430, 3.5), 1, (0.45, 0.12, 0, 0), 0.6, 1.25, MOSS, True),
     Scene("dragon", 388149, (0.05, 0.47, 0.955, 0.955), Size(860, 5.3), Size(460, 3.75), 0.93, (0.35, 0.12, 0, 0), 0.62, 1.0, DEEP),
+    Scene("john", 359821, (0.03, 0.30, 0.96, 0.95), Size(680, 4.5), Size(430, 3.75), 0.80, (0.3, 0.15, 0.02, 0), 0.68),
     Scene("scholar", 336231, (0.03, 0.035, 0.97, 0.58), Size(560, 3.6), Size(340, 3), 0.93, (0.3, 0.1, 0.16, 0), 0.65),
 ]
 
@@ -183,7 +184,7 @@ def main() -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     tones = [(145, 166, 115), (174, 143, 96), (234, 226, 211), (246, 242, 241)]
-    sheet = Image.new("RGB", (len(CROPS) * 372, 1300), "white")
+    sheet = Image.new("RGB", (len(CROPS) * 548, 2000), "white")
     total = 0
     for column, crop in enumerate(CROPS):
         y = 0
@@ -194,7 +195,7 @@ def main() -> None:
             total += path.stat().st_size
             tile = Image.new("RGBA", image.size, (*tones[(column + row) % 4], 255))
             tile.alpha_composite(image)
-            sheet.paste(tile.convert("RGB"), (column * 372, y))
+            sheet.paste(tile.convert("RGB"), (column * 548, y))
             y += image.height + 10
     print(f"{len(CROPS) * len(SIZES)} covers, {total // 1024} KB")
     if args.sheet:

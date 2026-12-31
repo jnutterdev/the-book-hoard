@@ -1,7 +1,9 @@
 /*
+ * Some colors only work on parchment and cards. These swap the color tokens inside
+ * an area, so everything in it stays readable without each component knowing.
+ *
  * The site header sits on top of a page's first band (see PageBand), so its colors
- * have to suit that band. These swap the tokens inside the header only, which
- * covers everything in it: links, the sync button, its messages, and errors.
+ * have to suit that band.
  */
 :root {
   --paper: var(--color-brand-surface);
@@ -24,6 +26,8 @@ body:has([data-page-band="forest"]) > header {
   color: var(--paper);
 }
 
+/* Moss and sand: ink only. Muted text and red are too faint there. */
+.ink-tones,
 body:has([data-page-band="moss"]) > header {
   --color-brand-soft: var(--ink);
   --color-brand-muted: var(--ink);

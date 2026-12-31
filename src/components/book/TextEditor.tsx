@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setNotes, setReview } from "@/app/actions/library";
 import { ErrorText } from "@/components/ui/ErrorText";
-import { INPUT, PRIMARY_SMALL, SECONDARY_SMALL } from "@/components/ui/styles";
+import { BAND_LINK, INPUT, PRIMARY, SECONDARY } from "@/components/ui/styles";
 
 const COPY = {
     review: {
@@ -13,7 +13,7 @@ const COPY = {
         label: "Your review",
         hint: "Hardcover formats **bold**, *italic*, and lists that start with a dash.",
     },
-    notes: { add: "Add notes", edit: "Edit notes", label: "Your private notes", hint: "Only you can see these." },
+    notes: { add: "Add notes", edit: "Edit notes", label: "Your private notes", hint: null },
 } as const;
 
 
@@ -36,17 +36,17 @@ export function TextEditor({ entryId, field, text, needsApproval }: Props) {
     if (!draft) {
         return (
             <div className="flex flex-col items-start gap-3">
-                {text ? <p className="max-w-full whitespace-pre-line wrap-anywhere text-brand-soft">{text}</p> : null}
+                {text ? <p className="max-w-prose whitespace-pre-line wrap-anywhere text-lg">{text}</p> : null}
                 {needsApproval ? (
-                    <p className="text-sm font-bold text-brand-text">
+                    <p>
                         Saved here.{" "}
-                        <Link href="/sync" className="underline">
+                        <Link href="/sync" className={BAND_LINK}>
                             Approve it on the Sync page
                         </Link>{" "}
                         to send it to Hardcover.
                     </p>
                 ) : null}
-                <button type="button" onClick={() => setDraft({ value: text ?? "", before: text })} className={SECONDARY_SMALL}>
+                <button type="button" onClick={() => setDraft({ value: text ?? "", before: text })} className={SECONDARY}>
                     {text ? copy.edit : copy.add}
                 </button>
             </div>
@@ -85,17 +85,17 @@ export function TextEditor({ entryId, field, text, needsApproval }: Props) {
                 onChange={(event) => setDraft({ ...draft, value: event.target.value })}
                 className={INPUT}
             />
-            <p className="text-sm text-brand-muted">{copy.hint}</p>
+            {copy.hint ? <p>{copy.hint}</p> : null}
             {error ? (
                 <ErrorText role="alert" className="text-sm">
                     {error}
                 </ErrorText>
             ) : null}
             <div className="flex gap-2">
-                <button type="submit" disabled={pending} className={PRIMARY_SMALL}>
+                <button type="submit" disabled={pending} className={PRIMARY}>
                     {pending ? "Saving…" : "Save"}
                 </button>
-                <button type="button" disabled={pending} onClick={close} className={SECONDARY_SMALL}>
+                <button type="button" disabled={pending} onClick={close} className={SECONDARY}>
                     Cancel
                 </button>
             </div>

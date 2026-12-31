@@ -8,6 +8,7 @@ export const PRINTS = {
     griffin: { wide: [500, 512], phone: [340, 348] },
     michael: { wide: [1040, 555], phone: [430, 230] },
     dragon: { wide: [860, 669], phone: [460, 358] },
+    john: { wide: [680, 665], phone: [430, 421] },
     scholar: { wide: [560, 408], phone: [340, 248] },
 } as const satisfies Record<string, { wide: readonly [number, number]; phone: readonly [number, number] }>;
 

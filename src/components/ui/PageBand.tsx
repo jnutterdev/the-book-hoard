@@ -10,7 +10,7 @@ const TONES = {
         print: "dragon",
     },
     moss: {
-        band: "bg-brand-moss text-brand-text before:bg-brand-moss",
+        band: "ink-tones bg-brand-moss text-brand-text before:bg-brand-moss",
         // Ink on ink is hard to read, so this print stays below the header, and off phones.
         frame: "top-0",
         art: "bottom-0 hidden object-contain object-bottom md:right-[5%] md:block md:h-full md:max-h-102 md:w-[42%] md:max-w-140",
@@ -26,7 +26,7 @@ interface Props {
 
 /**
  * The band at the top of a page. It reaches up behind the site header, which
- * changes its own colors to match (see header-tones.css).
+ * changes its own colors to match (see band-tones.css).
  */
 export function PageBand({ tone, className = "", children }: Props) {
     const { band, frame, art, print } = TONES[tone];
