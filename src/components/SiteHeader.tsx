@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MobileNav, MobileNavFallback } from "./MobileNav";
@@ -14,10 +15,11 @@ const NAV = [
 export function SiteHeader() {
     return (
         <header className="relative border-b border-brand-line bg-brand-ground">
-            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 px-6 py-3">
                 <div className="flex items-center gap-6">
-                    <Link href="/" className="shrink-0 font-heading text-2xl leading-none font-semibold">
-                        The Book Hoard
+                    <Link href="/" className="flex shrink-0 items-center gap-2 font-heading text-lg leading-none font-semibold sm:gap-2.5 sm:text-2xl">
+                        <Image src="/art/griffin-logo.png" alt="" width={44} height={44} unoptimized className="size-10 border border-brand-text sm:size-11" />
+                        <span className="max-[374px]:sr-only">The Book Hoard</span>
                     </Link>
                     <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
                         {NAV.map((item) => (

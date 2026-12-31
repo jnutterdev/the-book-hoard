@@ -68,7 +68,7 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
     // Two pieces of the header's wrapping row: the controls, then a full-width line for anything that went wrong.
     return (
         <>
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-3 text-sm">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 text-sm">
                 {busy ? (
                     <span className="flex items-center gap-2 text-brand-muted" role="status">
                         <span className="size-3.5 animate-spin rounded-full border-2 border-brand-line-strong border-t-brand-accent" />
