@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { LINK, PAGE_TITLE, SECTION_TITLE, TAG } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { books, editions, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG, reads } from "@/db/schema";
 import { TextEditor } from "@/components/book/TextEditor";
@@ -104,8 +105,8 @@ function formatDate(value: string | null): string | null {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <section className="flex flex-col gap-3 rounded-2xl border border-brand-line bg-brand-surface p-5">
-            <h2 className="text-sm font-bold tracking-widest text-brand-muted uppercase">{title}</h2>
+        <section className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-5">
+            <h2 className={SECTION_TITLE}>{title}</h2>
             {children}
         </section>
     );
@@ -138,14 +139,14 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                         alt={`Cover of ${book.title}`}
                         width={180}
                         height={270}
-                        className="h-auto w-40 shrink-0 self-start rounded-lg shadow-lg sm:w-44"
+                        className="h-auto w-40 shrink-0 self-start shadow-lg sm:w-44"
                     />
                 ) : (
-                    <div className="h-64 w-44 shrink-0 rounded-lg bg-brand-line" />
+                    <div className="h-64 w-44 shrink-0 bg-brand-line" />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
                     <div>
-                        <h1 className="text-3xl font-extrabold tracking-tight">{book.title}</h1>
+                        <h1 className={PAGE_TITLE}>{book.title}</h1>
                         {book.subtitle ? <p className="text-lg text-brand-soft">{book.subtitle}</p> : null}
                         <p className="text-brand-muted">{book.authors.join(", ") || "Unknown author"}</p>
                     </div>
@@ -168,11 +169,11 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                     )}
 
                     {book.localOnly ? (
-                        <p className="self-start rounded-full bg-brand-line px-3 py-1 text-xs font-bold text-brand-soft">
+                        <p className={`self-start text-xs font-bold ${TAG}`}>
                             Here only · Hardcover doesn&rsquo;t have this book
                         </p>
                     ) : unsynced ? (
-                        <p className="self-start rounded-full bg-status-reading/15 px-3 py-1 text-xs font-bold text-status-reading">
+                        <p className="self-start bg-brand-moss px-3 py-1 text-xs font-bold text-brand-text">
                             Saved here · not on Hardcover yet
                         </p>
                     ) : null}
@@ -251,7 +252,7 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                         <ul className="flex flex-col gap-2 text-sm">
                             {hardcoverUrl ? (
                                 <li>
-                                    <a href={hardcoverUrl} target="_blank" rel="noreferrer" className="text-brand-accent hover:underline">
+                                    <a href={hardcoverUrl} target="_blank" rel="noreferrer" className={LINK}>
                                         Hardcover ↗
                                     </a>
                                 </li>
@@ -262,7 +263,7 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
                                         href={`https://openlibrary.org/isbn/${isbn13}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-brand-accent hover:underline"
+                                        className={LINK}
                                     >
                                         Open Library ↗
                                     </a>

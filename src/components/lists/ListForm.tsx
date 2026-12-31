@@ -2,13 +2,9 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import type { ListFields, ListResult } from "@/app/actions/lists";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { INPUT, PRIMARY, SECONDARY } from "@/components/ui/styles";
 
-const PRIMARY =
-    "rounded-full bg-brand-accent px-4 py-1.5 text-sm font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50";
-const SECONDARY =
-    "rounded-full border border-brand-line-strong px-4 py-1.5 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-50";
-const INPUT =
-    "w-full rounded-xl border border-brand-line-strong bg-brand-ground px-3 py-2 text-brand-text placeholder:text-brand-faint focus:border-brand-accent focus:outline-none";
 
 interface Props {
     initial: ListFields;
@@ -35,7 +31,7 @@ export function ListForm({ initial, submitLabel, note, save, onDone }: Props) {
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-brand-line bg-brand-surface p-5">
+        <form onSubmit={submit} className="flex flex-col gap-4 border border-brand-line bg-brand-surface p-5">
             <label className="flex flex-col gap-1.5 text-sm">
                 <span className="font-bold">Name</span>
                 <input
@@ -72,7 +68,7 @@ export function ListForm({ initial, submitLabel, note, save, onDone }: Props) {
                 </span>
             </label>
             {note ? <p className="text-sm text-brand-muted">{note}</p> : null}
-            {error ? <p className="text-sm text-status-dnf">{error}</p> : null}
+            <ErrorText className="text-sm">{error}</ErrorText>
             <div className="flex gap-2">
                 <button type="submit" className={PRIMARY} disabled={pending}>
                     {pending ? "Saving…" : submitLabel}

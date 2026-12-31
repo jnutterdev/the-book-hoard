@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { setOnList } from "@/app/actions/library";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { useInstantEdit } from "./use-instant-edit";
 
 interface ListOption {
@@ -23,7 +24,7 @@ function ListCheckbox({ bookId, list }: { bookId: string; list: ListOption }) {
                 />
                 <span>{list.name}</span>
             </label>
-            {edit.error ? <p className="text-sm text-status-dnf">{edit.error}</p> : null}
+            <ErrorText className="text-sm">{edit.error}</ErrorText>
         </li>
     );
 }

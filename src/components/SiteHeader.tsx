@@ -14,12 +14,12 @@ const NAV = [
 
 export function SiteHeader() {
     return (
-        <header className="relative border-b border-brand-line bg-brand-crust/60">
-            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+        <header className="relative border-b border-brand-line bg-brand-ground">
+            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 px-6 py-3">
                 <div className="flex items-center gap-6">
-                    <Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold">
-                        <Image src="/art/dragon-head.png" alt="" width={32} height={30} className="h-auto w-8" />
-                        <span className="max-[359px]:sr-only">The Book Hoard</span>
+                    <Link href="/" className="flex shrink-0 items-center gap-2 font-heading text-lg leading-none font-semibold sm:gap-2.5 sm:text-2xl">
+                        <Image src="/art/griffin-logo.png" alt="" width={44} height={44} unoptimized className="size-10 border border-brand-text sm:size-11" />
+                        <span className="max-[374px]:sr-only">The Book Hoard</span>
                     </Link>
                     <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
                         {NAV.map((item) => (

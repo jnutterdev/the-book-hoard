@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { bulkSetOnList, bulkSetOwned, type BulkResult } from "@/app/actions/library";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { PRIMARY_SMALL, SECONDARY_SMALL, SECTION_TITLE } from "@/components/ui/styles";
 import type { LibraryRow } from "@/lib/library-rows";
 import type { BulkListOption } from "@/lib/lists";
 
@@ -28,10 +30,6 @@ interface Plan extends PlanSpec {
     changing: LibraryRow[];
 }
 
-const PRIMARY =
-    "rounded-full bg-brand-accent px-3 py-1 text-sm font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50";
-const SECONDARY =
-    "rounded-full border border-brand-line-strong px-3 py-1 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 function books(n: number): string {
     return `${n} ${n === 1 ? "book" : "books"}`;
@@ -61,9 +59,9 @@ function ConfirmDialog({
         <dialog
             ref={ref}
             onClose={onCancel}
-            className="m-auto w-full max-w-md rounded-2xl border border-brand-line bg-brand-surface p-6 text-brand-text backdrop:bg-brand-crust/70"
+            className="m-auto w-full max-w-md border border-brand-line bg-brand-surface p-6 text-brand-text backdrop:bg-brand-text/70"
         >
-            <h2 className="text-lg font-bold">
+            <h2 className={SECTION_TITLE}>
                 {plan.verb} {books(plan.selected)} {plan.target}?
             </h2>
             <div className="mt-3 flex flex-col gap-2 text-sm text-brand-soft">
@@ -89,11 +87,11 @@ function ConfirmDialog({
                 )}
             </div>
             <div className="mt-6 flex justify-end gap-2">
-                <button type="button" className={SECONDARY} onClick={onCancel} disabled={pending}>
+                <button type="button" className={SECONDARY_SMALL} onClick={onCancel} disabled={pending}>
                     Cancel
                 </button>
                 {plan.changing.length > 0 ? (
-                    <button type="button" className={PRIMARY} onClick={onConfirm} disabled={pending} autoFocus>
+                    <button type="button" className={PRIMARY_SMALL} onClick={onConfirm} disabled={pending} autoFocus>
                         {pending ? "Saving…" : `Change ${books(plan.changing.length)}`}
                     </button>
                 ) : null}
@@ -192,13 +190,13 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
         : [];
 
     const button = ({ label, spec }: { label: string; spec: PlanSpec }) => (
-        <button key={label} type="button" className={SECONDARY} disabled={pending} onClick={() => open(spec)}>
+        <button key={label} type="button" className={SECONDARY_SMALL} disabled={pending} onClick={() => open(spec)}>
             {label}
         </button>
     );
 
     return (
-        <div className="sticky top-2 z-10 flex flex-col gap-2 rounded-2xl border border-brand-line-strong bg-brand-crust/95 px-4 py-3 text-sm shadow-lg backdrop-blur">
+        <div className="sticky top-2 z-10 flex flex-col gap-2 border border-brand-line-strong bg-brand-surface px-4 py-3 text-sm shadow-lg">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="font-bold">
                     {books(selected.length)} selected{" "}
@@ -216,7 +214,7 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                             id="bulk-list"
                             value={listId}
                             onChange={(event) => setListId(event.target.value)}
-                            className="rounded-full border border-brand-line-strong bg-brand-surface px-3 py-1 text-brand-text"
+                            className="border border-brand-line-strong bg-brand-surface px-3 py-1 text-brand-text"
                         >
                             {lists.map((option) => (
                                 <option key={option.id} value={option.id}>
@@ -229,9 +227,13 @@ export function BulkActions({ selected, isOwned, lists, onClear }: Props) {
                 ) : null}
             </div>
             {message ? (
-                <p role="status" className={message.kind === "ok" ? "text-status-read" : "text-status-dnf"}>
-                    {message.text}
-                </p>
+                <div role="status">
+                    {message.kind === "ok" ? (
+                        <p className="font-bold text-brand-accent">{message.text}</p>
+                    ) : (
+                        <ErrorText>{message.text}</ErrorText>
+                    )}
+                </div>
             ) : null}
             {plan ? <ConfirmDialog plan={plan} pending={pending} onConfirm={confirm} onCancel={() => setPlan(null)} /> : null}
         </div>

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { and, count, eq } from "drizzle-orm";
+import { LINK, OPTION, OPTION_ACTIVE, PAGE_TITLE, PRIMARY } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { libraryEntries, type ReadingStatus } from "@/db/schema";
 import { BookTable } from "@/components/library/BookTable";
@@ -108,8 +108,8 @@ function StatusTabs({
                     href={tab.href}
                     className={
                         tab.isActive
-                            ? "rounded-full bg-brand-accent px-3 py-1 text-sm font-bold text-brand-crust"
-                            : "rounded-full border border-brand-line px-3 py-1 text-sm text-brand-muted hover:text-brand-text"
+                            ? OPTION_ACTIVE
+                            : OPTION
                     }
                 >
                     {tab.label} <span className="opacity-70">{tab.n}</span>
@@ -154,14 +154,7 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
 
     if (allCount === 0 && hiddenCount === 0) {
         return (
-            <div className="flex flex-col items-center gap-4 rounded-2xl border border-brand-line bg-brand-surface p-10 text-center">
-                <Image
-                    src="/art/dragon-napping-on-emptyshelf.png"
-                    alt="a chibi dragon napping on an empty shelf"
-                    width={160}
-                    height={159}
-                    className="h-auto w-40"
-                />
+            <div className="flex flex-col items-center gap-4 border border-brand-line bg-brand-surface p-10 text-center">
                 <p className="text-lg font-bold">The hoard is empty</p>
                 <p className="text-brand-muted">Hit &ldquo;Sync now&rdquo; to pull your library from Hardcover.</p>
             </div>
@@ -187,14 +180,14 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<Record<str
                         <>
                             <Link
                                 href={sortHref("/library", { ...perParam(paged.per), ...searchParam }, sort)}
-                                className="text-brand-accent hover:underline"
+                                className={LINK}
                             >
                                 Search all books
                             </Link>{" "}
                             or{" "}
                         </>
                     )}
-                    <Link href={sortHref("/library", viewParams, sort)} className="text-brand-accent hover:underline">
+                    <Link href={sortHref("/library", viewParams, sort)} className={LINK}>
                         {filter.kind === "all" ? "Clear the search" : "clear the search"}
                     </Link>
                 </p>
@@ -219,10 +212,10 @@ export default function LibraryPage(props: PageProps<"/library">) {
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-3xl font-extrabold tracking-tight">Library</h1>
+                <h1 className={PAGE_TITLE}>Library</h1>
                 <Link
                     href="/library/add"
-                    className="rounded-full bg-brand-accent px-4 py-1.5 font-bold text-brand-crust transition hover:bg-brand-accent-alt"
+                    className={PRIMARY}
                 >
                     Add a book
                 </Link>

@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { setListHidden, updateList } from "@/app/actions/lists";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { SECONDARY_SMALL } from "@/components/ui/styles";
 import type { ListDetail } from "@/lib/lists";
 import { ListForm } from "./ListForm";
 
-const SECONDARY =
-    "rounded-full border border-brand-line-strong px-3 py-1 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Edit and Hide/Unhide on a list's page. The Owned list gets neither. */
 export function ListSettings({ list }: { list: ListDetail }) {
@@ -37,12 +37,12 @@ export function ListSettings({ list }: { list: ListDetail }) {
     return (
         <div className="flex flex-col gap-1">
             <div className="flex flex-wrap gap-2">
-                <button type="button" className={SECONDARY} onClick={() => setEditing(true)} disabled={pending}>
+                <button type="button" className={SECONDARY_SMALL} onClick={() => setEditing(true)} disabled={pending}>
                     Edit
                 </button>
                 <button
                     type="button"
-                    className={SECONDARY}
+                    className={SECONDARY_SMALL}
                     onClick={toggleHidden}
                     disabled={pending}
                     title={list.hidden ? undefined : "Hides the list here only. Nothing changes on Hardcover."}
@@ -50,7 +50,7 @@ export function ListSettings({ list }: { list: ListDetail }) {
                     {list.hidden ? "Unhide list" : "Hide list"}
                 </button>
             </div>
-            {error ? <p className="text-sm text-status-dnf">{error}</p> : null}
+            <ErrorText className="text-sm">{error}</ErrorText>
         </div>
     );
 }

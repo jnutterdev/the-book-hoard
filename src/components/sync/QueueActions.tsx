@@ -9,11 +9,9 @@ import {
     startSending,
     type QueueResult,
 } from "@/app/actions/queue";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { PRIMARY_SMALL, SECONDARY_SMALL } from "@/components/ui/styles";
 
-const PRIMARY =
-    "rounded-full bg-brand-accent px-3 py-1 text-sm font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50";
-const SECONDARY =
-    "rounded-full border border-brand-line-strong px-3 py-1 text-sm font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 interface Choice {
     label: string;
@@ -33,7 +31,7 @@ function Choices({ choices }: { choices: Choice[] }) {
                         key={choice.label}
                         type="button"
                         disabled={pending}
-                        className={choice.primary ? PRIMARY : SECONDARY}
+                        className={choice.primary ? PRIMARY_SMALL : SECONDARY_SMALL}
                         onClick={() =>
                             startTransition(async () => {
                                 const result = await choice.act();
@@ -45,7 +43,7 @@ function Choices({ choices }: { choices: Choice[] }) {
                     </button>
                 ))}
             </div>
-            {error ? <p className="text-xs text-status-dnf">{error}</p> : null}
+            <ErrorText className="text-xs">{error}</ErrorText>
         </div>
     );
 }
@@ -96,7 +94,7 @@ export function StartSendingButton({ count }: { count: number }) {
             <button
                 type="button"
                 disabled={pending}
-                className={PRIMARY}
+                className={PRIMARY_SMALL}
                 onClick={() =>
                     startTransition(async () => {
                         const result = await startSending();

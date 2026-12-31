@@ -22,11 +22,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reorderList } from "@/app/actions/lists";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { SECONDARY_TINY } from "@/components/ui/styles";
 import type { LibraryRow } from "@/lib/library-rows";
-import { STATUS_INFO } from "@/lib/reading-status";
 
-const MOVE =
-    "rounded-full border border-brand-line-strong px-2 py-0.5 text-xs font-bold text-brand-soft transition hover:bg-brand-line/40 disabled:cursor-not-allowed disabled:opacity-30";
 
 interface RowProps {
     row: LibraryRow;
@@ -56,19 +56,19 @@ function RankedRow({ row, rank, canReorder, isFirst, isLast, pending, onMove }: 
                     ref={setActivatorNodeRef}
                     type="button"
                     aria-label={`Drag to move ${row.title}`}
-                    className="cursor-grab touch-none rounded px-1 text-lg leading-none text-brand-faint hover:text-brand-text active:cursor-grabbing"
+                    className="cursor-grab touch-none px-1 text-lg leading-none text-brand-muted hover:text-brand-text active:cursor-grabbing"
                     {...attributes}
                     {...listeners}
                 >
                     ⠿
                 </button>
             ) : null}
-            <span className="w-8 shrink-0 text-right text-lg font-extrabold text-brand-accent tabular-nums">{rank}</span>
+            <span className="w-8 shrink-0 text-right text-lg font-bold text-brand-accent tabular-nums">{rank}</span>
             <Link href={`/books/${row.bookId}`} className="group flex min-w-0 flex-1 items-center gap-3">
                 {row.coverUrl ? (
-                    <Image src={row.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 rounded object-cover" />
+                    <Image src={row.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />
                 ) : (
-                    <div className="h-15 w-10 shrink-0 rounded bg-brand-line" />
+                    <div className="h-15 w-10 shrink-0 bg-brand-line" />
                 )}
                 <div className="min-w-0">
                     <p className="truncate font-bold group-hover:text-brand-accent">{row.title}</p>
@@ -76,17 +76,13 @@ function RankedRow({ row, rank, canReorder, isFirst, isLast, pending, onMove }: 
                 </div>
             </Link>
             {row.status !== null ? (
-                <span
-                    className={`hidden rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap sm:inline ${STATUS_INFO[row.status].chipClass}`}
-                >
-                    {STATUS_INFO[row.status].label}
-                </span>
+                <StatusChip status={row.status} className="max-sm:hidden" />
             ) : null}
             {canReorder ? (
                 <div className="flex shrink-0 flex-col gap-1">
                     <button
                         type="button"
-                        className={MOVE}
+                        className={SECONDARY_TINY}
                         onClick={() => onMove(-1)}
                         disabled={isFirst || pending}
                         aria-label={`Move ${row.title} up`}
@@ -95,7 +91,7 @@ function RankedRow({ row, rank, canReorder, isFirst, isLast, pending, onMove }: 
                     </button>
                     <button
                         type="button"
-                        className={MOVE}
+                        className={SECONDARY_TINY}
                         onClick={() => onMove(1)}
                         disabled={isLast || pending}
                         aria-label={`Move ${row.title} down`}
@@ -168,13 +164,13 @@ export function RankedList({ listId, rows, canReorder }: Props) {
     return (
         <div className="flex flex-col gap-3">
             {error ? (
-                <p role="alert" className="text-sm text-status-dnf">
+                <ErrorText role="alert" className="text-sm">
                     {error}
-                </p>
+                </ErrorText>
             ) : null}
             <DndContext id={`ranked-${listId}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                 <SortableContext items={order.map((row) => row.id)} strategy={verticalListSortingStrategy}>
-                    <ol className="divide-y divide-brand-line overflow-hidden rounded-2xl border border-brand-line">
+                    <ol className="divide-y divide-brand-line overflow-hidden border border-brand-line">
                         {order.map((row, index) => (
                             <RankedRow
                                 key={row.id}

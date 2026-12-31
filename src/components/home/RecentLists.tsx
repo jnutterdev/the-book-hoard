@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { LINK, SECTION_TITLE } from "@/components/ui/styles";
 import { ListCard } from "@/components/lists/ListCard";
 import { listSummaries } from "@/lib/lists";
 
@@ -14,8 +15,8 @@ export async function RecentLists() {
     return (
         <section className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-sm font-bold tracking-widest text-brand-muted uppercase">Your lists</h2>
-                <Link href="/lists" className="text-sm font-bold text-brand-accent hover:text-brand-accent-alt">
+                <h2 className={SECTION_TITLE}>Your lists</h2>
+                <Link href="/lists" className={`text-sm font-bold ${LINK}`}>
                     All lists →
                 </Link>
             </div>

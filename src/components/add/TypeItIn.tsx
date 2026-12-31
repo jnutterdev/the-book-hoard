@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { findDetails } from "@/app/actions/add-book";
+import { CARD, INPUT, PRIMARY, SECONDARY, SECTION_TITLE } from "@/components/ui/styles";
 import type { BookDetails } from "@/db/schema";
-import { CARD, INPUT, PRIMARY, SECONDARY } from "./styles";
 
 export interface TypedBook {
     title: string;
@@ -95,14 +95,14 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
     return (
         <form
             aria-label="Type it in"
-            className={CARD}
+            className={`flex flex-col gap-4 p-4 ${CARD}`}
             onSubmit={(event) => {
                 event.preventDefault();
                 onAdd(book);
             }}
         >
             <div>
-                <h2 className="text-lg font-extrabold">Type it in</h2>
+                <h2 className={SECTION_TITLE}>Type it in</h2>
                 <p className="text-sm text-brand-muted">This book stays here only. It&rsquo;s never sent to Hardcover.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -116,7 +116,7 @@ export function TypeItIn({ initial, disabled, onAdd, onCancel }: Props) {
             </div>
             {book.coverUrl ? (
                 <div className="flex items-center gap-3">
-                    <Image src={book.coverUrl} alt="Cover from Open Library" width={64} height={96} className="h-24 w-16 rounded object-cover" />
+                    <Image src={book.coverUrl} alt="Cover from Open Library" width={64} height={96} className="h-24 w-16 object-cover" />
                     <button type="button" className={SECONDARY} onClick={() => setBook((current) => ({ ...current, coverUrl: null }))}>
                         Remove cover
                     </button>

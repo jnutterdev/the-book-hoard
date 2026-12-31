@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CARD, LINK, PRIMARY } from "@/components/ui/styles";
 import type { BookSearch, FoundBook } from "@/lib/add-book";
-import { CARD, PRIMARY } from "./styles";
 
 interface Props {
     results: BookSearch;
@@ -15,7 +15,7 @@ function byline(authors: string[], year: number | null = null): string {
 
 function InLibraryLink({ bookId }: { bookId: string }) {
     return (
-        <Link href={`/books/${bookId}`} className="shrink-0 text-sm font-bold text-brand-accent hover:underline">
+        <Link href={`/books/${bookId}`} className={`shrink-0 text-sm font-bold ${LINK}`}>
             In your library
         </Link>
     );
@@ -26,7 +26,7 @@ export function SearchResults({ results, disabled, onAdd }: Props) {
         return <p className="text-brand-muted">Hardcover doesn&rsquo;t have a match. Check the spelling, or type it in.</p>;
     }
     return (
-        <ul aria-label="Search results" className={CARD}>
+        <ul aria-label="Search results" className={`flex flex-col gap-4 p-4 ${CARD}`}>
             {results.inLibrary.map((book) => (
                 <li key={book.bookId} className="flex items-center gap-4">
                     <div className="min-w-0 flex-1">
@@ -39,9 +39,9 @@ export function SearchResults({ results, disabled, onAdd }: Props) {
             {results.found.map((book) => (
                 <li key={book.hcBookId} className="flex items-center gap-4">
                     {book.imageUrl ? (
-                        <Image src={book.imageUrl} alt="" width={48} height={72} className="h-18 w-12 shrink-0 rounded object-cover" />
+                        <Image src={book.imageUrl} alt="" width={48} height={72} className="h-18 w-12 shrink-0 object-cover" />
                     ) : (
-                        <div className="h-18 w-12 shrink-0 rounded bg-brand-line" />
+                        <div className="h-18 w-12 shrink-0 bg-brand-line" />
                     )}
                     <div className="min-w-0 flex-1">
                         <p className="font-bold">{book.title}</p>

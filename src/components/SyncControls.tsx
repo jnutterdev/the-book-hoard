@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { autoSync, syncNow, type SyncResult } from "@/app/actions/sync";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { PRIMARY } from "@/components/ui/styles";
 
 interface Props {
     /** A sync was already running when the page rendered (for example, started in another tab). */
@@ -66,7 +68,7 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
     // Two pieces of the header's wrapping row: the controls, then a full-width line for anything that went wrong.
     return (
         <>
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-3 text-sm">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 text-sm">
                 {busy ? (
                     <span className="flex items-center gap-2 text-brand-muted" role="status">
                         <span className="size-3.5 animate-spin rounded-full border-2 border-brand-line-strong border-t-brand-accent" />
@@ -82,7 +84,7 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
                     type="button"
                     onClick={() => run()}
                     disabled={busy}
-                    className="shrink-0 rounded-full bg-brand-accent px-4 py-1.5 font-bold whitespace-nowrap text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`shrink-0 whitespace-nowrap ${PRIMARY}`}
                 >
                     Sync now
                 </button>
@@ -90,8 +92,8 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
             {failure || removals ? (
                 <div className="order-last flex basis-full flex-wrap items-center gap-x-3 gap-y-2 text-sm md:justify-end">
                     {failure ? (
-                        <Link href="/sync" className="min-w-0 wrap-anywhere text-status-dnf hover:underline">
-                            {failure}
+                        <Link href="/sync" className="min-w-0 hover:underline">
+                            <ErrorText>{failure}</ErrorText>
                         </Link>
                     ) : null}
                     {removals ? (
@@ -100,7 +102,7 @@ export function SyncControls({ running, autoSyncDue, lastMessage, lastFailed, la
                             <button
                                 type="button"
                                 onClick={() => run(true)}
-                                className="rounded-full border border-status-dnf px-3 py-1 font-bold text-status-dnf hover:bg-status-dnf/10"
+                                className="border border-brand-danger bg-brand-surface px-3 py-1 font-bold text-brand-danger hover:bg-brand-ground"
                             >
                                 Remove them here too
                             </button>

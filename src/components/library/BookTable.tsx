@@ -4,15 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEventHandler } from "react";
 import { createColumnHelper, rowSelectionFeature, tableFeatures, useTable, type RowSelectionState } from "@tanstack/react-table";
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { LibraryRow } from "@/lib/library-rows";
 import { publishedYear } from "@/lib/library-sort";
-import { STATUS_INFO } from "@/lib/reading-status";
 import { BulkActions, type BulkListOption } from "./BulkActions";
 
 function Stars({ rating }: { rating: number | null }) {
-    if (rating === null) return <span className="text-brand-faint">—</span>;
+    if (rating === null) return <span className="text-brand-muted">—</span>;
     return (
-        <span className="text-status-paused" title={`${rating} of 5`}>
+        <span className="text-brand-rubric" title={`${rating} of 5`}>
             {"★".repeat(Math.floor(rating))}
             {rating % 1 >= 0.5 ? "½" : ""}
         </span>
@@ -71,9 +71,9 @@ const dataColumns = [
             return (
                 <Link href={`/books/${book.bookId}`} className="group flex items-center gap-3">
                     {book.coverUrl ? (
-                        <Image src={book.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 rounded object-cover" />
+                        <Image src={book.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />
                     ) : (
-                        <div className="h-15 w-10 shrink-0 rounded bg-brand-line" />
+                        <div className="h-15 w-10 shrink-0 bg-brand-line" />
                     )}
                     <div className="min-w-0">
                         <p className="truncate font-bold group-hover:text-brand-accent">{book.title}</p>
@@ -88,12 +88,8 @@ const dataColumns = [
         header: "Status",
         cell: ({ row }) => {
             const status = row.original.status;
-            if (status === null) return <span className="text-xs text-brand-faint">No status</span>;
-            return (
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${STATUS_INFO[status].chipClass}`}>
-                    {STATUS_INFO[status].label}
-                </span>
-            );
+            if (status === null) return <span className="text-xs text-brand-muted">No status</span>;
+            return <StatusChip status={status} />;
         },
     }),
     helper.display({ id: "rating", header: "Rating", cell: ({ row }) => <Stars rating={row.original.rating} /> }),
@@ -171,9 +167,9 @@ export function BookTable({ rows, ownedIds, bulk }: Props) {
                     onClear={() => setRowSelection({})}
                 />
             ) : null}
-            <div className="overflow-hidden rounded-2xl border border-brand-line">
+            <div className="overflow-hidden border border-brand-line">
                 <table className="w-full table-fixed text-left text-sm">
-                    <thead className="bg-brand-crust text-xs tracking-widest text-brand-muted uppercase">
+                    <thead className="bg-brand-surface text-xs tracking-widest text-brand-muted uppercase">
                         {table.getHeaderGroups().map((group) => (
                             <tr key={group.id}>
                                 {group.headers.map((header) => (

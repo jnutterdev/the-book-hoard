@@ -10,7 +10,7 @@ export interface NavItem {
 }
 
 const BUTTON =
-    "flex size-9 items-center justify-center rounded-full border border-brand-line-strong text-brand-soft hover:bg-brand-line/40";
+    "flex size-9 items-center justify-center border border-brand-line-strong text-brand-text hover:bg-brand-surface";
 
 function MenuIcon({ open }: { open: boolean }) {
     return (
@@ -75,7 +75,7 @@ export function MobileNav({ items }: { items: readonly NavItem[] }) {
                 <nav
                     id="mobile-nav"
                     aria-label="Main"
-                    className="absolute inset-x-0 top-full z-30 border-b border-brand-line bg-brand-crust px-6 py-2 shadow-xl"
+                    className="absolute inset-x-0 top-full z-30 border-b border-brand-line bg-brand-surface px-6 py-2 shadow-xl"
                 >
                     <ul className="flex flex-col">
                         {items.map((item) => (
@@ -83,7 +83,7 @@ export function MobileNav({ items }: { items: readonly NavItem[] }) {
                                 <Link
                                     href={item.href}
                                     aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
-                                    className={`block py-3 text-base ${isCurrent(pathname, item.href) ? "font-bold text-brand-accent" : "text-brand-soft hover:text-brand-text"}`}
+                                    className={`block py-3 text-base ${isCurrent(pathname, item.href) ? "font-bold underline decoration-brand-rubric decoration-3 underline-offset-6" : "text-brand-soft hover:text-brand-text"}`}
                                 >
                                     {item.label}
                                 </Link>

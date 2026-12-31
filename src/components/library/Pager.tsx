@@ -10,8 +10,8 @@ interface Props {
     paged: Paged<unknown>;
 }
 
-const LINK = "rounded-full px-2.5 py-0.5 text-brand-muted hover:text-brand-text";
-const ACTIVE = "rounded-full bg-brand-line/60 px-2.5 py-0.5 font-bold text-brand-text";
+const LINK = "border border-transparent px-2.5 py-0.5 text-brand-text hover:border-brand-line-strong";
+const ACTIVE = "border border-brand-text bg-brand-text px-2.5 py-0.5 font-bold text-brand-surface";
 
 /** "1–50 of 245", page links, and the page size choice under the Library table. */
 export function Pager({ path, params, sort, paged }: Props) {
@@ -32,7 +32,7 @@ export function Pager({ path, params, sort, paged }: Props) {
                     ) : null}
                     {pageWindow(paged.page, paged.pageCount).map((n, index) =>
                         n === null ? (
-                            <span key={`gap-${index}`} className="px-1 text-brand-faint">
+                            <span key={`gap-${index}`} className="px-1 text-brand-muted">
                                 …
                             </span>
                         ) : (

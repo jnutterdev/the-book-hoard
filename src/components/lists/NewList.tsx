@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createList } from "@/app/actions/lists";
+import { PRIMARY } from "@/components/ui/styles";
 import { ListForm } from "./ListForm";
 
 /** "New list" on the Lists page. New lists live here only until they're sent to Hardcover. */
@@ -13,7 +14,7 @@ export function NewList() {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="self-start rounded-full bg-brand-accent px-4 py-1.5 text-sm font-bold text-brand-crust transition hover:bg-brand-accent-alt"
+                className={`self-start ${PRIMARY}`}
             >
                 New list
             </button>

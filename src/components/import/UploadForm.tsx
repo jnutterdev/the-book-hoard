@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { uploadStoryGraph } from "@/app/actions/import";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { PRIMARY } from "@/components/ui/styles";
 
 export function UploadForm() {
     const router = useRouter();
@@ -11,7 +13,7 @@ export function UploadForm() {
 
     return (
         <form
-            className="flex flex-col gap-3 rounded-2xl border border-brand-line bg-brand-surface p-4"
+            className="flex flex-col gap-3 border border-brand-line bg-brand-surface p-4"
             action={(formData) =>
                 startTransition(async () => {
                     setError(null);
@@ -29,14 +31,14 @@ export function UploadForm() {
                     accept=".csv,text/csv"
                     required
                     disabled={pending}
-                    className="text-sm text-brand-soft file:mr-3 file:rounded-full file:border-0 file:bg-brand-line file:px-3 file:py-1 file:font-bold file:text-brand-text"
+                    className="text-sm text-brand-soft file:mr-3 file:border file:border-solid file:border-brand-line-strong file:bg-brand-ground file:px-3 file:py-1 file:font-bold file:text-brand-text"
                 />
             </label>
             <div className="flex items-center gap-3">
                 <button
                     type="submit"
                     disabled={pending}
-                    className="rounded-full bg-brand-accent px-4 py-1.5 font-bold text-brand-crust transition hover:bg-brand-accent-alt disabled:cursor-not-allowed disabled:opacity-50"
+                    className={PRIMARY}
                 >
                     {pending ? "Matching…" : "Upload and match"}
                 </button>
@@ -47,8 +49,8 @@ export function UploadForm() {
                     </span>
                 ) : null}
             </div>
-            {error ? <p className="text-sm text-status-dnf">{error}</p> : null}
-            <p className="text-sm text-brand-faint">
+            <ErrorText className="text-sm">{error}</ErrorText>
+            <p className="text-sm text-brand-muted">
                 Nothing changes until you review the matches and hit Import. Your file stays on this computer.
             </p>
         </form>

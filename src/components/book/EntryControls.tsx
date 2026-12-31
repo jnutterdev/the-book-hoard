@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { setHidden, setOwned, setRating, setStatus } from "@/app/actions/library";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { StatusIcon } from "@/components/ui/StatusChip";
+import { OPTION } from "@/components/ui/styles";
 import type { ReadingStatus } from "@/db/schema";
 import { useInstantEdit } from "./use-instant-edit";
 
@@ -20,10 +23,6 @@ interface Props {
     statusOptions: StatusOption[];
 }
 
-function ErrorText({ error }: { error: string | null }) {
-    return error ? <p className="text-sm text-status-dnf">{error}</p> : null;
-}
-
 function StatusPicker({ entryId, status, options }: { entryId: string; status: ReadingStatus; options: StatusOption[] }) {
     const edit = useInstantEdit(status, (next: ReadingStatus) => setStatus(entryId, next));
     return (
@@ -40,16 +39,17 @@ function StatusPicker({ entryId, status, options }: { entryId: string; status: R
                             onClick={() => !active && edit.change(option.value)}
                             className={
                                 active
-                                    ? `rounded-full px-3 py-1 text-sm font-bold ring-2 ring-current ${option.chipClass}`
-                                    : "rounded-full border border-brand-line px-3 py-1 text-sm text-brand-muted hover:text-brand-text"
+                                    ? `inline-flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ring-2 ring-brand-text ${option.chipClass}`
+                                    : OPTION
                             }
                         >
+                            {active ? <StatusIcon status={option.value} /> : null}
                             {option.label}
                         </button>
                     );
                 })}
             </div>
-            <ErrorText error={edit.error} />
+            <ErrorText>{edit.error}</ErrorText>
         </div>
     );
 }
@@ -76,9 +76,9 @@ function StarRating({ entryId, rating }: { entryId: string; rating: number | nul
                 <div className="flex" onMouseLeave={() => setHover(null)}>
                     {STARS.map((star) => (
                         <span key={star} className="relative block size-8 text-3xl leading-8">
-                            <span className="text-brand-line-strong">★</span>
+                            <span className="text-brand-line-strong">☆</span>
                             <span
-                                className={`absolute inset-y-0 left-0 overflow-hidden text-status-paused ${fillClass(star, shown)}`}
+                                className={`absolute inset-y-0 left-0 overflow-hidden text-brand-rubric ${fillClass(star, shown)}`}
                             >
                                 ★
                             </span>
@@ -101,7 +101,7 @@ function StarRating({ entryId, rating }: { entryId: string; rating: number | nul
                     {edit.value === null ? "Not rated" : `${edit.value} / 5`}
                 </span>
             </div>
-            <ErrorText error={edit.error} />
+            <ErrorText>{edit.error}</ErrorText>
         </div>
     );
 }
@@ -116,9 +116,9 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
             className="flex items-center gap-3 text-sm"
         >
             <span
-                className={`flex h-6 w-11 items-center rounded-full p-0.5 transition ${checked ? "justify-end bg-brand-accent" : "justify-start bg-brand-line-strong"}`}
+                className={`flex h-6 w-11 items-center p-0.5 transition ${checked ? "justify-end bg-brand-accent" : "justify-start bg-brand-line-strong"}`}
             >
-                <span className="size-5 rounded-full bg-brand-text" />
+                <span className="size-5 bg-brand-surface" />
             </span>
             {label}
         </button>
@@ -130,7 +130,7 @@ function OwnedSwitch({ entryId, owned }: { entryId: string; owned: boolean }) {
     return (
         <div className="flex flex-col gap-1">
             <Switch checked={edit.value} onChange={edit.change} label="I own a copy" />
-            <ErrorText error={edit.error} />
+            <ErrorText>{edit.error}</ErrorText>
         </div>
     );
 }
@@ -142,16 +142,16 @@ function HideButton({ entryId, hidden }: { entryId: string; hidden: boolean }) {
             <button
                 type="button"
                 onClick={() => edit.change(!edit.value)}
-                className="self-start rounded-full border border-brand-line px-3 py-1 text-sm text-brand-muted hover:text-brand-text"
+                className={`self-start ${OPTION}`}
             >
                 {edit.value ? "Unhide" : "Hide from my library"}
             </button>
-            <p className="text-xs text-brand-faint">
+            <p className="text-xs text-brand-muted">
                 {edit.value
                     ? "Hidden here only. It's still on Hardcover."
                     : "Hiding only affects this app. Nothing changes on Hardcover."}
             </p>
-            <ErrorText error={edit.error} />
+            <ErrorText>{edit.error}</ErrorText>
         </div>
     );
 }
