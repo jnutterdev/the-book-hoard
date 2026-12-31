@@ -20,15 +20,15 @@ interface SizeInfo {
     label?: { box: string; title: string; author: string };
 }
 
-/** Each width has its own cut of every print in public/art/covers. */
+/** Each width has its own cut of every print in public/art/covers. The two largest share one. */
 const SIZES = {
     table: { width: 40, cover: "h-15 w-10 object-cover", print: "h-15 w-10" },
     card: { width: 64, cover: "h-24 w-16 object-cover", print: "h-24 w-16" },
     strip: {
-        width: 96,
-        cover: "h-36 w-24 object-cover",
-        print: "h-36 w-24",
-        label: { box: "gap-0.5 p-1.5", title: "line-clamp-3 text-sm", author: "line-clamp-1 text-[0.625rem]" },
+        width: 176,
+        cover: "h-66 w-44 object-cover",
+        print: "h-66 w-44",
+        label: { box: "gap-1 p-2.5", title: "line-clamp-3 text-xl", author: "line-clamp-1 text-xs" },
     },
     page: {
         width: 176,

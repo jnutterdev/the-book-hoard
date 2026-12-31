@@ -46,7 +46,7 @@ interface Props {
 /** A full-width strip of color with a torn top edge. */
 export function Band({ tone, torn = true, fade = false, className = "", children }: Props) {
     return (
-        <div className={`relative ${TONES[tone].band}`}>
+        <div className={`grain relative ${TONES[tone].band}`}>
             {torn ? <TornEdge tone={tone} /> : null}
             <div className={`relative ${className}`}>{children}</div>
             {fade ? <div aria-hidden="true" className="dot-fade h-40 bg-brand-text opacity-25" /> : null}

@@ -10,6 +10,12 @@ const PRIMARY_BASE =
 const SECONDARY_BASE =
     "border border-brand-line-strong bg-brand-surface font-bold text-brand-text transition-colors hover:border-brand-text hover:bg-brand-ground disabled:cursor-not-allowed disabled:opacity-50";
 
+const LARGE_BASE = "inline-flex min-h-13 items-center px-6 text-lg font-semibold text-brand-surface disabled:cursor-not-allowed disabled:opacity-60";
+/** Home's main button, the only red one. Parchment only. */
+export const RED_BUTTON = `${LARGE_BASE} bg-brand-rubric hover:bg-brand-text`;
+/** The main button on a moss or sand band. */
+export const INK_BUTTON = `${LARGE_BASE} bg-brand-text enabled:hover:bg-brand-forest`;
+
 export const PRIMARY = `${PRIMARY_BASE} px-4 py-1.5`;
 export const PRIMARY_SMALL = `${PRIMARY_BASE} px-3 py-1 text-sm`;
 export const SECONDARY = `${SECONDARY_BASE} px-4 py-1.5`;
@@ -23,8 +29,15 @@ export const OPTION_ACTIVE = "border border-brand-text bg-brand-text px-3 py-1 t
 /** A small fact, like a book count or "Ranked". */
 export const TAG = "border border-brand-line-strong bg-brand-surface px-2.5 py-1 text-brand-text";
 
+/** A link on a band, in the band's own text color. */
+export const BAND_LINK = "font-semibold underline decoration-1 underline-offset-4 hover:decoration-3";
+
 export const LINK = "text-brand-accent underline decoration-1 underline-offset-4 hover:text-brand-accent-alt hover:decoration-2";
 
 /** The page's main heading. The red first letter only works on parchment and cards. */
 export const PAGE_TITLE = "font-heading text-5xl leading-none font-semibold pb-1 first-letter:text-brand-rubric";
+/** The one big line at the top of Home. */
+export const HERO_TITLE = "font-heading text-5xl leading-none font-medium first-letter:text-brand-rubric md:text-6xl lg:text-7xl xl:text-8xl";
+/** Headings on the full-width bands. No red here: it's too faint on every band color. */
+export const BAND_TITLE = "text-balance font-heading text-5xl leading-none font-medium lg:text-6xl xl:text-7xl";
 export const SECTION_TITLE = "font-heading text-2xl leading-tight font-semibold";

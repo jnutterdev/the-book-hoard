@@ -32,6 +32,18 @@
   mask: url("/textures/dots.svg") 0 100% / 10px 160px repeat-x;
 }
 
+/* Light paper grain. Goes on backgrounds, so it never covers a book's cover. */
+@utility grain {
+  background-image: url("/textures/grain.png");
+  background-size: 220px 220px;
+}
+
+/* The space at the sides of full-width bands. */
+@utility gutter {
+  padding-inline: clamp(1.25rem, 5.6vw, 5rem);
+  scroll-padding-inline: clamp(1.25rem, 5.6vw, 5rem);
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -40,9 +52,7 @@
   }
 
   body {
-    @apply bg-brand-ground text-brand-text font-sans antialiased;
-    background-image: url("/textures/grain.png");
-    background-size: 220px 220px;
+    @apply grain bg-brand-ground text-brand-text font-sans antialiased;
   }
 
   :focus-visible {
