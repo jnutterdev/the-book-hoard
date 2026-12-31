@@ -25,7 +25,7 @@ describe("griffinReport", () => {
     it("never says it's back when something is wrong", () => {
         const failed = { ...SYNCED_STATUS, lastRun: { ...GOOD_RUN, error: "Couldn't reach Hardcover." } };
         const reports = [
-            ...(["missing_token", "unauthorized", "rate_limited", "network", "http", "graphql"] as const).map((kind) =>
+            ...(["missing_token", "unauthorized", "wrong_account", "rate_limited", "network", "http", "graphql"] as const).map((kind) =>
                 griffinReport(broken(kind), SYNCED_STATUS, EMPTY, NOW),
             ),
             griffinReport(OK, failed, EMPTY, NOW),
@@ -38,6 +38,7 @@ describe("griffinReport", () => {
     it("only hides the sync button when the key is the problem", () => {
         expect(griffinReport(broken("missing_token"), SYNCED_STATUS, EMPTY, NOW).canSync).toBe(false);
         expect(griffinReport(broken("unauthorized"), SYNCED_STATUS, EMPTY, NOW).canSync).toBe(false);
+        expect(griffinReport(broken("wrong_account"), SYNCED_STATUS, EMPTY, NOW).canSync).toBe(false);
         expect(griffinReport(broken("network"), SYNCED_STATUS, EMPTY, NOW).canSync).toBe(true);
     });
 

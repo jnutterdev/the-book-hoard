@@ -280,6 +280,7 @@ A sync runs when you press **Sync now**, or when you open the app and the last g
 - **Published reviews are deleted on Hardcover.** It doesn't let apps delete them. Delete one there and it goes away here after a sync.
 - **Failed changes are kept.** After five tries, a change moves to "Couldn't send", where you can retry or discard it.
 - **Large removals need a yes.** If at least five books, lists, or entries on one list, and more than a fifth of them, are missing from Hardcover, the sync stops and asks first.
+- **One library, one account.** The first sync ties the library to your Hardcover account. With a key for a different account, syncing stops before anything changes.
 - **Some things never leave.** Hiding a book or list only affects this app. Lists you made here and books marked "Here only" aren't sent either.
 
 The Sync page also has a history of recent runs with error details.
