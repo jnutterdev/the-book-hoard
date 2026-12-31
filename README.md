@@ -198,15 +198,17 @@ sudo journalctl -u book-hoard -n 40 --no-pager
 
 ### Updating the server
 
-```bash
-cd ~/the-book-hoard && git pull --ff-only && pnpm install && pnpm build
-```
-
-If that works:
+From another computer with this repo and SSH access to the server:
 
 ```bash
-sudo systemctl stop book-hoard && pnpm db:migrate && sudo systemctl start book-hoard
+scripts/update-server.sh SERVER
 ```
+
+Or on the server, from `~/the-book-hoard`, run `scripts/update-server.sh`. Either way, it asks for your `sudo` password, then pulls `main`, installs packages, builds, stops the app, copies the library, migrates, and starts the app again. It finishes once the app answers.
+
+- **Nothing new?** It stops there. Add `--force` to rebuild and restart anyway.
+- **Build or migration fails?** It puts the previous build back and keeps the app running on it.
+- **App doesn't start?** It shows the log and where the copy of your library is. The last 5 copies are kept in `before-updates/`, next to the library.
 
 Backups are saved on the server, so copy them to another computer now and then:
 
@@ -222,6 +224,7 @@ Everything lives outside the repo, in `~/.local/share/the-book-hoard`:
 |---|---|
 | `book-hoard.db` | Your library. While the app runs, `-wal` and `-shm` files next to it can hold recent changes |
 | `backups/` | A copy of your library from each day you used the app |
+| `before-updates/` | On a server, a copy from just before each of the last 5 updates |
 | `logs/` | Warnings and errors, kept for 14 days |
 
 To keep it somewhere else, set one of these in your shell profile, not in Doppler. `pnpm db:migrate` doesn't run through Doppler, so it would use a different database than the app.
