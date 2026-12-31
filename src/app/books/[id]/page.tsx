@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { BookCover } from "@/components/ui/BookCover";
 import { LINK, PAGE_TITLE, SECTION_TITLE, TAG } from "@/components/ui/styles";
 import { db } from "@/db/client";
 import { books, editions, externalIds, libraryEntries, listItems, lists, OWNED_LIST_SLUG, reads } from "@/db/schema";
@@ -133,17 +133,12 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-6 sm:flex-row">
-                {book.coverUrl ? (
-                    <Image
-                        src={book.coverUrl}
-                        alt={`Cover of ${book.title}`}
-                        width={180}
-                        height={270}
-                        className="h-auto w-40 shrink-0 self-start shadow-lg sm:w-44"
-                    />
-                ) : (
-                    <div className="h-64 w-44 shrink-0 bg-brand-line" />
-                )}
+                <BookCover
+                    book={{ ...book, bookId: book.id }}
+                    size="page"
+                    alt={`Cover of ${book.title}`}
+                    className="self-start shadow-lg"
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
                     <div>
                         <h1 className={PAGE_TITLE}>{book.title}</h1>

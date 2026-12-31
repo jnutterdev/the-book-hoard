@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { BookCover } from "@/components/ui/BookCover";
 import { LINK, SECTION_TITLE } from "@/components/ui/styles";
 import { recentlyAdded } from "@/lib/library-rows";
 
@@ -28,19 +28,7 @@ export async function NewestBooks() {
                 {books.map((book) => (
                     <li key={book.id} className="w-24 shrink-0 snap-start">
                         <Link href={`/books/${book.bookId}`} className="group flex flex-col gap-2">
-                            {book.coverUrl ? (
-                                <Image
-                                    src={book.coverUrl}
-                                    alt=""
-                                    width={96}
-                                    height={144}
-                                    className="h-36 w-24 object-cover shadow-md transition group-hover:-translate-y-1"
-                                />
-                            ) : (
-                                <div className="flex h-36 w-24 items-center justify-center overflow-hidden bg-brand-line p-2 text-center text-xs text-brand-muted">
-                                    <span className="line-clamp-5">{book.title}</span>
-                                </div>
-                            )}
+                            <BookCover book={book} size="strip" className="shadow-md transition motion-safe:group-hover:-translate-y-1" />
                             <span className="line-clamp-2 text-xs font-bold group-hover:text-brand-accent">{book.title}</span>
                         </Link>
                     </li>

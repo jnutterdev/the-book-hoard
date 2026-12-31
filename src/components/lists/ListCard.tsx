@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { BookCover } from "@/components/ui/BookCover";
 import type { ListSummary } from "@/lib/lists";
 
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -15,25 +15,15 @@ export function ListCard({ list }: { list: ListSummary }) {
                 {list.newest.length === 0 ? (
                     <div className="h-24 w-16 border border-dashed border-brand-line-strong" />
                 ) : (
-                    list.newest.map((book, index) =>
-                        book.coverUrl ? (
-                            <Image
-                                key={book.id}
-                                src={book.coverUrl}
-                                alt=""
-                                width={64}
-                                height={96}
-                                className="-ml-6 h-24 w-16 shrink-0 object-cover shadow-lg ring-2 ring-brand-surface first:ml-0"
-                                style={{ zIndex: list.newest.length - index }}
-                            />
-                        ) : (
-                            <div
-                                key={book.id}
-                                className="-ml-6 h-24 w-16 shrink-0 bg-brand-line ring-2 ring-brand-surface first:ml-0"
-                                style={{ zIndex: list.newest.length - index }}
-                            />
-                        ),
-                    )
+                    list.newest.map((book, index) => (
+                        <BookCover
+                            key={book.id}
+                            book={book}
+                            size="card"
+                            className="-ml-6 shadow-lg ring-2 ring-brand-surface first:ml-0"
+                            style={{ zIndex: list.newest.length - index }}
+                        />
+                    ))
                 )}
             </div>
             <div className="min-w-0">

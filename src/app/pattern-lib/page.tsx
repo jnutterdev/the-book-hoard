@@ -8,7 +8,9 @@ import { SortLinks } from "@/components/library/SortLinks";
 import { ListCard } from "@/components/lists/ListCard";
 import { SwitchDemo } from "@/components/pattern-lib/SwitchDemo";
 import { Band, type BandTone } from "@/components/ui/Band";
+import { BookCover } from "@/components/ui/BookCover";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { MatchCover } from "@/components/ui/MatchCover";
 import { StatusChip } from "@/components/ui/StatusChip";
 import {
     CARD,
@@ -26,6 +28,7 @@ import {
     TAG,
 } from "@/components/ui/styles";
 import { READING_STATUS } from "@/db/schema";
+import { COVER_PRINTS, COVER_TONES, coverArt } from "@/lib/cover-art";
 import type { LibraryRow } from "@/lib/library-rows";
 import { DEFAULT_SORT } from "@/lib/library-sort";
 import type { ListSummary } from "@/lib/lists";
@@ -88,6 +91,22 @@ const LIST: ListSummary = {
     lastAddedAt: "2026-01-01T12:00:00.000Z",
     newest: ROWS,
 };
+
+const COVER_DEMOS = [
+    ["table", "Tables, 40×60"],
+    ["card", "List cards, 64×96"],
+    ["strip", "Newly hoarded, 96×144"],
+    ["page", "Book page, 176×264"],
+] as const;
+
+/** One made-up book for each print, cycling through the colors. */
+const PRINT_BOOKS = COVER_PRINTS.flatMap((print, index) => {
+    const id = Array.from({ length: 1000 }, (_, n) => `print-${n}`).find((candidate) => {
+        const art = coverArt(candidate);
+        return art.print === print && art.tone === COVER_TONES[index % COVER_TONES.length];
+    });
+    return id ? [mockRow(id, { title: print[0].toUpperCase() + print.slice(1) })] : [];
+});
 
 const PAGED = paginate(Array.from({ length: 480 }), { page: 4, per: 50 });
 
@@ -249,18 +268,26 @@ export default function PatternLibrary() {
             </Section>
 
             <Section id="images" title="Image shapes">
-                <div className="flex flex-wrap items-end gap-8">
-                    {[
-                        ["Table", "40×60", "h-15 w-10"],
-                        ["List card", "64×96", "h-24 w-16"],
-                        ["Newly hoarded", "96×144", "h-36 w-24"],
-                        ["Book page", "176×264", "h-66 w-44"],
-                    ].map(([name, size, shape]) => (
-                        <Demo key={name} name={name} where={size}>
-                            <div className={`border border-brand-text bg-linear-to-br from-brand-soft to-brand-text ${shape}`} />
-                        </Demo>
-                    ))}
-                </div>
+                <Demo name="Stand-in covers" where="books with no cover, or one that won't load. A real cover is shown untouched">
+                    <div className="flex flex-wrap items-end gap-6">
+                        {COVER_DEMOS.map(([size, name]) => (
+                            <div key={size} className="flex flex-col gap-2 text-sm">
+                                <BookCover book={ROWS[0]} size={size} />
+                                {name}
+                            </div>
+                        ))}
+                    </div>
+                </Demo>
+                <Demo name="Prints" where="picked from the book's id, so a book always gets the same one">
+                    <div className="flex flex-wrap gap-3">
+                        {PRINT_BOOKS.map((book) => (
+                            <BookCover key={book.bookId} book={book} size="strip" />
+                        ))}
+                    </div>
+                </Demo>
+                <Demo name="No cover" where="Import, Add a book">
+                    <MatchCover url={null} />
+                </Demo>
             </Section>
         </main>
     );

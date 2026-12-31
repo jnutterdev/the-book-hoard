@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
@@ -22,6 +21,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reorderList } from "@/app/actions/lists";
+import { BookCover } from "@/components/ui/BookCover";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { SECONDARY_TINY } from "@/components/ui/styles";
@@ -65,11 +65,7 @@ function RankedRow({ row, rank, canReorder, isFirst, isLast, pending, onMove }: 
             ) : null}
             <span className="w-8 shrink-0 text-right text-lg font-bold text-brand-accent tabular-nums">{rank}</span>
             <Link href={`/books/${row.bookId}`} className="group flex min-w-0 flex-1 items-center gap-3">
-                {row.coverUrl ? (
-                    <Image src={row.coverUrl} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />
-                ) : (
-                    <div className="h-15 w-10 shrink-0 bg-brand-line" />
-                )}
+                <BookCover book={row} size="table" />
                 <div className="min-w-0">
                     <p className="truncate font-bold group-hover:text-brand-accent">{row.title}</p>
                     <p className="truncate text-sm text-brand-muted">{row.authors.join(", ") || "Unknown author"}</p>

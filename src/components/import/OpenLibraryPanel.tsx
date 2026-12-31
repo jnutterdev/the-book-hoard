@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState, useTransition } from "react";
 import {
     addBookToHardcover,
@@ -12,6 +11,7 @@ import {
     applyOpenLibraryField,
     type ImportActionResult,
 } from "@/app/actions/import";
+import { MatchCover } from "@/components/ui/MatchCover";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { PRIMARY_SMALL, SECONDARY_SMALL, SECONDARY_TINY } from "@/components/ui/styles";
 import type { BookDetailField, BookDetails, HardcoverPrep, OpenLibraryStatus } from "@/db/schema";
@@ -135,9 +135,7 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
     return (
         <div className="flex flex-col gap-3 border border-brand-line bg-brand-ground p-3">
             <div className="flex items-start gap-3">
-                {cover ? (
-                    <Image src={cover} alt="" width={48} height={72} className="h-18 w-12 shrink-0 object-cover" />
-                ) : null}
+                <MatchCover url={cover} />
                 <div className="min-w-0">
                     <p className="text-sm font-bold">Open Library has this book</p>
                     <p className="text-xs text-brand-muted">

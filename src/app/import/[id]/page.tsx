@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
+import { MatchCover } from "@/components/ui/MatchCover";
 import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui/styles";
 import type { ImportCandidate, ParsedImportRow, ReadingStatus } from "@/db/schema";
 import {
@@ -22,9 +22,9 @@ export const metadata: Metadata = { title: "Review import" };
 
 const COVER_HOST = "https://assets.hardcover.app/";
 
-function Cover({ url }: { url: string | null }) {
-    if (!url || !url.startsWith(COVER_HOST)) return <div className="h-15 w-10 shrink-0 bg-brand-line" />;
-    return <Image src={url} alt="" width={40} height={60} className="h-15 w-10 shrink-0 object-cover" />;
+/** Only links to Hardcover's own images, since the rest came from an uploaded file. */
+function hardcoverImage(url: string | null): string | null {
+    return url?.startsWith(COVER_HOST) ? url : null;
 }
 
 function statusLabel(status: number | null): string {
@@ -79,7 +79,7 @@ function MatchedBook({ plan, detail, editable }: { plan: RowPlan; detail?: React
     const renamed = match && match.title.trim().toLowerCase() !== plan.parsed.title.trim().toLowerCase();
     return (
         <div className="flex min-w-0 flex-1 gap-3">
-            <Cover url={match?.imageUrl ?? null} />
+            <MatchCover url={hardcoverImage(match?.imageUrl ?? null)} />
             <div className="min-w-0 flex-1">
                 {plan.bookId ? (
                     <Link href={`/books/${plan.bookId}`} className="font-bold hover:underline">
@@ -107,7 +107,7 @@ function Candidate({ rowId, candidate }: { rowId: string; candidate: ImportCandi
     return (
         <li className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-                <Cover url={candidate.imageUrl} />
+                <MatchCover url={hardcoverImage(candidate.imageUrl)} />
                 <div className="min-w-0">
                     <p className="font-bold">{candidate.title}</p>
                     <p className="text-xs text-brand-muted">
