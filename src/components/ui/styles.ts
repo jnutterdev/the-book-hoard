@@ -48,8 +48,6 @@ export const BAND_LINK = "font-semibold underline decoration-1 underline-offset-
 
 export const LINK = "text-brand-accent underline decoration-1 underline-offset-4 hover:text-brand-accent-alt hover:decoration-2";
 
-/** The page's main heading. The red first letter only works on parchment and cards. */
-export const PAGE_TITLE = "wrap-anywhere font-heading text-5xl leading-none font-semibold pb-1 first-letter:text-brand-rubric";
 /** The one big line at the top of Home. */
 export const HERO_TITLE = "font-heading text-5xl leading-none font-medium first-letter:text-brand-rubric md:text-6xl lg:text-7xl xl:text-8xl";
 /** Headings on the full-width bands. No red here: it's too faint on every band color. */

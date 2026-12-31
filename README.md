@@ -302,6 +302,24 @@ Where things are:
 - `src/lib/sync`: pulling, sending, and conflicts
 - `src/lib/hardcover`: the Hardcover API client
 - `src/lib/import`: StoryGraph import
+- `src/components/ui`: shared pieces like buttons, bands, and covers
+- `tools/halftone`: the script that makes the art
 - `docs/v1-spec.md`: the plan for v1
 
 `main` only takes changes through pull requests.
+
+### Design
+
+Parchment, forest green, moss, and sand, with a little manuscript red. Colors and fonts are set in `src/app/globals.css`. Open `/pattern-lib` in the app to see every color, text style, and component. Add new ones there too.
+
+Books with no cover get a medieval print instead. Each book always gets the same one.
+
+### Art
+
+The prints are engravings by Albrecht Dürer and Martin Schongauer. They're in the public domain, from [The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection). A script turns them into dots and saves them in `public/art`. It needs [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv run tools/halftone/halftone.py
+```
+
+It downloads the originals the first time. To change a crop or a size, edit the script, then update `src/lib/prints.ts` or `src/lib/cover-art.ts` to match.

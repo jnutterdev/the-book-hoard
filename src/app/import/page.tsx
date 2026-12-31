@@ -10,6 +10,7 @@ import { LINK, PAGE_BAND_TITLE, ROW, ROW_LIST, ROW_TITLE } from "@/components/ui
 import { db } from "@/db/client";
 import { imports } from "@/db/schema";
 import { UploadForm } from "@/components/import/UploadForm";
+import { counted } from "@/lib/counted";
 
 export const metadata: Metadata = { title: "Import" };
 
@@ -40,7 +41,7 @@ async function PastImports() {
                                     {row.filename}
                                 </Link>
                                 <span>
-                                    {STATUS_LABEL[row.status]} · {row.rowCount} {row.rowCount === 1 ? "row" : "rows"} ·{" "}
+                                    {STATUS_LABEL[row.status]} · {counted(row.rowCount, "row")} ·{" "}
                                     {formatTime(row.createdAt)}
                                 </span>
                             </li>

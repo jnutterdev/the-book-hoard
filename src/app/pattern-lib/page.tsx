@@ -28,7 +28,6 @@ import {
     OPTION,
     OPTION_ACTIVE,
     PAGE_BAND_TITLE,
-    PAGE_TITLE,
     PART_TITLE,
     PRIMARY,
     PRIMARY_SMALL,
@@ -160,7 +159,7 @@ export default function PatternLibrary() {
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-20 px-6 py-10">
             <header className="flex flex-col gap-4">
-                <h1 className={PAGE_TITLE}>Pattern library</h1>
+                <h1 className={BOOK_TITLE}>Pattern library</h1>
                 <nav aria-label="On this page" className="flex flex-wrap gap-x-6 gap-y-2">
                     {SECTIONS.map(([id, label]) => (
                         <a key={id} href={`#${id}`} className={LINK}>
@@ -191,7 +190,6 @@ export default function PatternLibrary() {
                     <p className="font-heading text-8xl leading-none font-medium">Aa</p>
                     <p className={HERO_TITLE}>Home title, 48 to 96px</p>
                     <p className={PAGE_BAND_TITLE}>Library and Lists title, 60 to 96px</p>
-                    <p className={PAGE_TITLE}>Page title, 48px</p>
                     <p className={BOOK_TITLE}>Book title, 48 to 60px</p>
                     <p className={PART_TITLE}>A heading inside a band, 36px</p>
                     <p className={ROW_TITLE}>A book or list in a row, 24px</p>
@@ -227,8 +225,8 @@ export default function PatternLibrary() {
                         ))}
                     </div>
                 </Demo>
-                <Demo name="Red initial" where="the first letter of a page title, on parchment and cards">
-                    <p className={PAGE_TITLE}>Lorem ipsum</p>
+                <Demo name="Red initial" where="the first letter of a book's title and Home's big line, on parchment only">
+                    <p className={BOOK_TITLE}>Lorem ipsum</p>
                 </Demo>
                 <Demo name="Grain" where="behind every page, never over covers">
                     <div className="h-24 border border-brand-line" />

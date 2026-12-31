@@ -15,6 +15,7 @@ import { MatchCover } from "@/components/ui/MatchCover";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { CARD, PRIMARY, SECONDARY, SECONDARY_SMALL } from "@/components/ui/styles";
 import type { BookDetailField, BookDetails, HardcoverPrep, OpenLibraryStatus } from "@/db/schema";
+import { counted } from "@/lib/counted";
 
 
 const FIELDS: { field: BookDetailField; label: string }[] = [
@@ -218,7 +219,7 @@ export function OpenLibraryPanel({ rowId, state }: { rowId: string; state: OpenL
                                     Author {author.name}:{" "}
                                     {author.id !== null ? (
                                         <>
-                                            {author.hcName} on Hardcover ({author.books} books)
+                                            {author.hcName} on Hardcover ({counted(author.books, "book")})
                                         </>
                                     ) : (
                                         <span className="text-brand-danger">not on Hardcover, so this book can&rsquo;t go up yet</span>

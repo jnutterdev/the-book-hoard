@@ -18,6 +18,7 @@ import {
     SidePicker,
 } from "@/components/import/ImportActions";
 import { OpenLibraryPanel } from "@/components/import/OpenLibraryPanel";
+import { counted } from "@/lib/counted";
 import { getImportPreview, type FieldDiff, type RowPlan } from "@/lib/import/plan";
 import { STATUS_INFO } from "@/lib/reading-status";
 
@@ -108,7 +109,7 @@ function Candidate({ rowId, candidate }: { rowId: string; candidate: ImportCandi
                 <div className="min-w-0">
                     <p className="text-lg font-semibold wrap-anywhere">{candidate.title}</p>
                     <p className="text-brand-soft">
-                        {[candidate.authors.slice(0, 3).join(", "), candidate.year, `${candidate.readers} readers`]
+                        {[candidate.authors.slice(0, 3).join(", "), candidate.year, counted(candidate.readers, "reader")]
                             .filter(Boolean)
                             .join(" · ")}
                     </p>
@@ -149,16 +150,16 @@ async function ImportReview({ params }: { params: Promise<{ id: string }> }) {
     );
     const blocker =
         preview.needsReview.length > 0
-            ? `${preview.needsReview.length} books still need a match or a skip`
+            ? `${counted(preview.needsReview.length, "book")} still ${preview.needsReview.length === 1 ? "needs" : "need"} a match or a skip`
             : undecided > 0
-              ? `${undecided} differences still need a pick`
+              ? `${counted(undecided, "difference")} still ${undecided === 1 ? "needs" : "need"} a pick`
               : null;
 
     return (
         <div className="flex flex-col gap-14">
             <Section title="Summary">
                 <p className="text-brand-soft">
-                    {preview.rowCount} rows: {preview.addToLibrary.length} to add to the library,{" "}
+                    {counted(preview.rowCount, "row")}: {preview.addToLibrary.length} to add to the library,{" "}
                     {preview.differences.length} with differences, {preview.ownedOnly.length} owned-only,{" "}
                     {preview.unchanged.length} already up to date, {preview.needsReview.length} to review,{" "}
                     {preview.skipped.length} skipped.

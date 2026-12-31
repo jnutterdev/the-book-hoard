@@ -10,8 +10,8 @@ export function BookLink({ book }: { book: LibraryRow }) {
         <Link href={`/books/${book.bookId}`} className="group flex min-w-0 flex-1 items-center gap-4">
             <BookCover book={book} size="table" />
             <span className="flex min-w-0 flex-col items-start gap-1">
-                <span className={`line-clamp-2 group-hover:underline ${ROW_TITLE}`}>{book.title}</span>
-                <span className="line-clamp-1 text-brand-soft">{book.authors.join(", ") || "Unknown author"}</span>
+                <span className={`line-clamp-2 max-w-full group-hover:underline ${ROW_TITLE}`}>{book.title}</span>
+                <span className="line-clamp-1 max-w-full wrap-anywhere text-brand-soft">{book.authors.join(", ") || "Unknown author"}</span>
                 {book.status !== null ? <StatusChip status={book.status} className="sm:hidden" /> : null}
             </span>
         </Link>
