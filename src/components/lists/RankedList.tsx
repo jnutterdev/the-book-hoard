@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
     closestCenter,
@@ -21,7 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reorderList } from "@/app/actions/lists";
-import { BookCover } from "@/components/ui/BookCover";
+import { BookLink } from "@/components/library/BookLink";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { SECONDARY_TINY } from "@/components/ui/styles";
@@ -49,28 +48,22 @@ function RankedRow({ row, rank, canReorder, isFirst, isLast, pending, onMove }: 
             ref={setNodeRef}
             // dnd-kit positions the row while it's dragged, so this has to be computed inline.
             style={{ transform: CSS.Transform.toString(transform), transition }}
-            className={`flex items-center gap-3 bg-brand-surface px-4 py-3 ${isDragging ? "relative z-10 shadow-xl ring-2 ring-brand-accent" : ""}`}
+            className={`flex items-center gap-3 py-3 sm:gap-4 ${isDragging ? "relative z-10 bg-brand-surface shadow-xl ring-2 ring-brand-text" : ""}`}
         >
             {canReorder ? (
                 <button
                     ref={setActivatorNodeRef}
                     type="button"
                     aria-label={`Drag to move ${row.title}`}
-                    className="cursor-grab touch-none px-1 text-lg leading-none text-brand-muted hover:text-brand-text active:cursor-grabbing"
+                    className="cursor-grab touch-none flex size-8 items-center justify-center text-xl leading-none text-brand-muted hover:text-brand-text active:cursor-grabbing"
                     {...attributes}
                     {...listeners}
                 >
                     ⠿
                 </button>
             ) : null}
-            <span className="w-8 shrink-0 text-right text-lg font-bold text-brand-accent tabular-nums">{rank}</span>
-            <Link href={`/books/${row.bookId}`} className="group flex min-w-0 flex-1 items-center gap-3">
-                <BookCover book={row} size="table" />
-                <div className="min-w-0">
-                    <p className="truncate font-bold group-hover:text-brand-accent">{row.title}</p>
-                    <p className="truncate text-sm text-brand-muted">{row.authors.join(", ") || "Unknown author"}</p>
-                </div>
-            </Link>
+            <span className="w-9 shrink-0 text-center font-heading text-3xl leading-none font-medium tabular-nums">{rank}</span>
+            <BookLink book={row} />
             {row.status !== null ? (
                 <StatusChip status={row.status} className="max-sm:hidden" />
             ) : null}
@@ -166,7 +159,7 @@ export function RankedList({ listId, rows, canReorder }: Props) {
             ) : null}
             <DndContext id={`ranked-${listId}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                 <SortableContext items={order.map((row) => row.id)} strategy={verticalListSortingStrategy}>
-                    <ol className="divide-y divide-brand-line overflow-hidden border border-brand-line">
+                    <ol className="divide-y divide-brand-line border-y border-brand-line">
                         {order.map((row, index) => (
                             <RankedRow
                                 key={row.id}

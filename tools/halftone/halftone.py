@@ -32,6 +32,7 @@ MET_API = "https://collectionapi.metmuseum.org/public/collection/v1/objects"
 
 INK = (42, 39, 37)  # brand-text
 MOSS = (145, 166, 115)  # brand-moss
+DEEP = (20, 27, 22)  # darker than ink, for the forest band
 SCALE = 2  # pixels per CSS pixel
 
 
@@ -82,7 +83,8 @@ class Scene:
     fades: tuple[float, float, float, float]  # how far each edge fades out: left, top, right, and bottom
     detail: float = 0.62
     gamma: float = 1.05
-    glow: bool = False  # draw the light parts in moss, for a dark band
+    ink: tuple[int, int, int] = INK
+    glow: bool = False  # draw the light parts instead of the dark ones, for a dark band
 
 
 # Keep in step with PRINTS in src/lib/prints.ts.
@@ -90,7 +92,9 @@ SCENES = [
     Scene("jerome", 387569, (0.03, 0.36, 0.955, 0.955), Size(864, 4.75), Size(430, 3.75), 0.93, (0.42, 0.16, 0, 0)),
     Scene("erasmus", 336231, (0.03, 0.035, 0.97, 0.97), Size(480, 3.4), Size(340, 3), 0.93, (0.3, 0.12, 0.16, 0), 0.65),
     Scene("griffin", 336196, (0.02, 0.01, 0.985, 0.93), Size(500, 3.55), Size(340, 3), 0.70, (0.02, 0.02, 0.02, 0.02), 0.7, 1.0),
-    Scene("michael", 360117, (0.02, 0.03, 0.98, 0.40), Size(1040, 4.7), Size(430, 3.5), 1, (0.45, 0.12, 0, 0), 0.6, 1.25, True),
+    Scene("michael", 360117, (0.02, 0.03, 0.98, 0.40), Size(1040, 4.7), Size(430, 3.5), 1, (0.45, 0.12, 0, 0), 0.6, 1.25, MOSS, True),
+    Scene("dragon", 388149, (0.05, 0.47, 0.955, 0.955), Size(860, 5.3), Size(460, 3.75), 0.93, (0.35, 0.12, 0, 0), 0.62, 1.0, DEEP),
+    Scene("scholar", 336231, (0.03, 0.035, 0.97, 0.58), Size(560, 3.6), Size(340, 3), 0.93, (0.3, 0.1, 0.16, 0), 0.65),
 ]
 
 
@@ -167,7 +171,7 @@ def scene_cut(scene: Scene, size: Size) -> Image.Image:
     tone *= np.outer(fade(tone.shape[0], fade_top, fade_bottom), fade(tone.shape[1], fade_left, fade_right))
 
     pixels = np.empty((*tone.shape, 4), np.uint8)
-    pixels[..., :3] = MOSS if scene.glow else INK
+    pixels[..., :3] = scene.ink
     pixels[..., 3] = np.round(screen(tone, cell) * 5) * 51
     return Image.fromarray(pixels, "RGBA")
 

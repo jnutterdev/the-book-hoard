@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BookCover } from "@/components/ui/BookCover";
+import { ROW_TITLE } from "@/components/ui/styles";
 import { listFacts } from "@/lib/list-facts";
 import type { ListSummary } from "@/lib/lists";
 
@@ -8,7 +9,7 @@ export function ListCard({ list }: { list: ListSummary }) {
     return (
         <Link
             href={`/lists/${list.id}`}
-            className="group flex flex-col gap-4 border border-brand-line bg-brand-surface p-5 transition hover:border-brand-accent"
+            className="group flex flex-col gap-4 border border-brand-text bg-brand-surface p-5"
         >
             <div className="flex h-24 items-end pl-2">
                 {list.newest.length === 0 ? (
@@ -26,8 +27,8 @@ export function ListCard({ list }: { list: ListSummary }) {
                 )}
             </div>
             <div className="min-w-0">
-                <p className="truncate font-bold group-hover:text-brand-accent">{list.name}</p>
-                <p className="text-sm text-brand-muted">
+                <p className={`line-clamp-2 pb-1 group-hover:underline ${ROW_TITLE}`}>{list.name}</p>
+                <p className="text-brand-soft">
                     {listFacts(list)}
                 </p>
             </div>

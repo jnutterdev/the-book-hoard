@@ -1,0 +1,35 @@
+/*
+ * The site header sits on top of a page's first band (see PageBand), so its colors
+ * have to suit that band. These swap the tokens inside the header only, which
+ * covers everything in it: links, the sync button, its messages, and errors.
+ */
+:root {
+  --paper: var(--color-brand-surface);
+  --ink: var(--color-brand-text);
+}
+
+body:has([data-page-band="forest"]) > header {
+  --color-brand-surface: var(--ink);
+  --color-brand-text: var(--paper);
+  --color-brand-soft: var(--paper);
+  --color-brand-muted: var(--paper);
+  --color-brand-line: var(--color-brand-moss);
+  --color-brand-line-strong: var(--paper);
+  --color-brand-accent: var(--color-brand-moss);
+  --color-brand-accent-alt: var(--paper);
+  --color-brand-on-accent: var(--ink);
+  --color-brand-rubric: var(--paper);
+  --color-brand-danger: var(--paper);
+  --focus-ring: var(--paper);
+  color: var(--paper);
+}
+
+body:has([data-page-band="moss"]) > header {
+  --color-brand-soft: var(--ink);
+  --color-brand-muted: var(--ink);
+  --color-brand-line-strong: var(--ink);
+  --color-brand-accent: var(--ink);
+  --color-brand-accent-alt: var(--color-brand-forest);
+  --color-brand-rubric: var(--ink);
+  --color-brand-danger: var(--ink);
+}

@@ -19,8 +19,8 @@ describe("PRINTS", () => {
         }
     });
 
-    it("keeps the phone cuts under 500 KB together", () => {
-        const total = NAMES.reduce((sum, name) => sum + readFileSync(`public${printSrc(name, "phone")}`).length, 0);
+    it("keeps Home's phone cuts under 500 KB together", () => {
+        const total = (["jerome", "erasmus", "griffin", "michael"] as const).reduce((sum, name) => sum + readFileSync(`public${printSrc(name, "phone")}`).length, 0);
         expect(total).toBeLessThan(500 * 1024);
     });
 });

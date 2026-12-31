@@ -1,18 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEventHandler } from "react";
 import { createColumnHelper, rowSelectionFeature, tableFeatures, useTable, type RowSelectionState } from "@tanstack/react-table";
-import { BookCover } from "@/components/ui/BookCover";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { LibraryRow } from "@/lib/library-rows";
 import { publishedYear } from "@/lib/library-sort";
+import { BookLink } from "./BookLink";
 import { BulkActions, type BulkListOption } from "./BulkActions";
 
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 function Stars({ rating }: { rating: number | null }) {
-    if (rating === null) return <span className="text-brand-muted">—</span>;
+    if (rating === null) return <span className="text-brand-muted">Not rated</span>;
     return (
-        <span className="text-brand-rubric" title={`${rating} of 5`}>
+        <span role="img" aria-label={`${rating} of 5 stars`} className="text-lg text-brand-rubric">
             {"★".repeat(Math.floor(rating))}
             {rating % 1 >= 0.5 ? "½" : ""}
         </span>
@@ -43,7 +44,7 @@ function Checkbox({
             checked={checked}
             readOnly
             onClick={onClick}
-            className="size-4 cursor-pointer accent-brand-accent"
+            className="block size-6 cursor-pointer accent-brand-accent"
         />
     );
 }
@@ -53,13 +54,13 @@ const helper = createColumnHelper<typeof features, LibraryRow>();
 
 /** Width and responsive visibility per column, shared by header and body cells. */
 const COLUMN_CLASS: Record<string, string> = {
-    select: "w-12 pr-0",
+    select: "w-10 sm:w-14",
     book: "",
-    status: "w-36",
-    rating: "hidden w-24 whitespace-nowrap sm:table-cell",
-    owned: "hidden w-20 sm:table-cell",
-    published: "hidden w-28 whitespace-nowrap md:table-cell",
-    added: "hidden w-28 whitespace-nowrap md:table-cell",
+    status: "hidden w-44 sm:table-cell",
+    rating: "hidden w-32 whitespace-nowrap md:table-cell",
+    owned: "hidden w-24 md:table-cell",
+    published: "hidden w-28 whitespace-nowrap lg:table-cell",
+    added: "hidden w-36 whitespace-nowrap lg:table-cell",
 };
 
 const dataColumns = [
@@ -69,13 +70,7 @@ const dataColumns = [
         cell: ({ row }) => {
             const book = row.original;
             return (
-                <Link href={`/books/${book.bookId}`} className="group flex items-center gap-3">
-                    <BookCover book={book} size="table" />
-                    <div className="min-w-0">
-                        <p className="truncate font-bold group-hover:text-brand-accent">{book.title}</p>
-                        <p className="truncate text-brand-muted">{book.authors.join(", ") || "Unknown author"}</p>
-                    </div>
-                </Link>
+                <BookLink book={book} />
             );
         },
     }),
@@ -84,7 +79,7 @@ const dataColumns = [
         header: "Status",
         cell: ({ row }) => {
             const status = row.original.status;
-            if (status === null) return <span className="text-xs text-brand-muted">No status</span>;
+            if (status === null) return <span className="text-brand-muted">No status</span>;
             return <StatusChip status={status} />;
         },
     }),
@@ -93,12 +88,12 @@ const dataColumns = [
     helper.display({
         id: "published",
         header: "Published",
-        cell: ({ row }) => <span className="text-brand-muted">{publishedYear(row.original.published) ?? ""}</span>,
+        cell: ({ row }) => publishedYear(row.original.published) ?? "",
     }),
     helper.display({
         id: "added",
         header: "Added",
-        cell: ({ row }) => <span className="text-brand-muted">{row.original.addedAt ?? ""}</span>,
+        cell: ({ row }) => (row.original.addedAt ? DAY.format(new Date(row.original.addedAt)) : ""),
     }),
 ];
 
@@ -163,26 +158,26 @@ export function BookTable({ rows, ownedIds, bulk }: Props) {
                     onClear={() => setRowSelection({})}
                 />
             ) : null}
-            <div className="overflow-hidden border border-brand-line">
-                <table className="w-full table-fixed text-left text-sm">
-                    <thead className="bg-brand-surface text-xs tracking-widest text-brand-muted uppercase">
+            <div>
+                <table className="w-full table-fixed text-left leading-snug">
+                    <thead className="border-b border-brand-line">
                         {table.getHeaderGroups().map((group) => (
                             <tr key={group.id}>
                                 {group.headers.map((header) => (
-                                    <th key={header.id} className={`px-4 py-3 font-bold ${COLUMN_CLASS[header.column.id] ?? ""}`}>
+                                    <th key={header.id} className={`py-3 pr-4 font-semibold ${COLUMN_CLASS[header.column.id] ?? ""}`}>
                                         {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                                     </th>
                                 ))}
                             </tr>
                         ))}
                     </thead>
-                    <tbody className="divide-y divide-brand-line bg-brand-surface">
+                    <tbody className="divide-y divide-brand-line border-b border-brand-line">
                         {table.getRowModel().rows.map((row) => (
-                            <tr key={row.id} className={row.getIsSelected() ? "bg-brand-accent/10" : undefined}>
+                            <tr key={row.id} className={row.getIsSelected() ? "bg-brand-surface" : undefined}>
                                 {row.getAllCells().map((cell) => (
-                                    <td key={cell.id} className={`px-4 py-3 ${COLUMN_CLASS[cell.column.id] ?? ""}`}>
+                                    <td key={cell.id} className={`py-3 pr-4 ${COLUMN_CLASS[cell.column.id] ?? ""}`}>
                                         {cell.column.id === "owned" ? (
-                                            <span className="text-brand-muted">{isOwned(row.original) ? "Yes" : ""}</span>
+                                            isOwned(row.original) ? "Yes" : ""
                                         ) : (
                                             <table.FlexRender cell={cell} />
                                         )}
