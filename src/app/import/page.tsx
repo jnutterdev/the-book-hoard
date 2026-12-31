@@ -61,6 +61,12 @@ export default function ImportPage() {
                 </div>
             </header>
             <UploadForm />
+            <p className="text-sm text-brand-muted">
+                Just one book?{" "}
+                <Link href="/library/add" className="text-brand-accent hover:underline">
+                    Add it by hand
+                </Link>
+            </p>
             <Suspense fallback={null}>
                 <PastImports />
             </Suspense>

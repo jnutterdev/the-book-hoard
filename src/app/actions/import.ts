@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { BookDetailField, ImportChoice } from "@/db/schema";
-import { HardcoverError } from "@/lib/hardcover/client";
+import { friendlyError } from "@/lib/friendly-error";
 import type { DiffField } from "@/lib/import/plan";
 import {
     acceptAllFields,
@@ -14,7 +14,6 @@ import {
     prepareForHardcover,
     skipOpenLibrary,
 } from "@/lib/import/rescue";
-import { OpenLibraryError } from "@/lib/openlibrary/client";
 import {
     commitImport,
     createStoryGraphImport,
@@ -32,23 +31,13 @@ export type ImportActionResult = { ok: true } | { ok: false; error: string };
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-function message(error: unknown): string {
-    if (error instanceof HardcoverError) {
-        if (error.kind === "rate_limited") return "Hardcover is rate limiting us. Try again in a minute.";
-        if (error.kind === "network") return "Couldn't reach Hardcover.";
-        if (error.kind === "unauthorized" || error.kind === "missing_token") return "Hardcover rejected the API key.";
-    }
-    if (error instanceof OpenLibraryError) return error.message;
-    return error instanceof Error ? error.message : "Something went wrong";
-}
-
 async function attempt(work: () => void | Promise<void>): Promise<ImportActionResult> {
     try {
         await work();
         refresh();
         return { ok: true };
     } catch (error) {
-        return { ok: false, error: message(error) };
+        return { ok: false, error: friendlyError(error) };
     }
 }
 
@@ -63,7 +52,7 @@ export async function uploadStoryGraph(
         refresh();
         return { ok: true, importId };
     } catch (error) {
-        return { ok: false, error: message(error) };
+        return { ok: false, error: friendlyError(error) };
     }
 }
 
@@ -106,7 +95,7 @@ export async function commitStoryGraphImport(
         refresh();
         return { ok: true, summary };
     } catch (error) {
-        return { ok: false, error: message(error) };
+        return { ok: false, error: friendlyError(error) };
     }
 }
 
@@ -143,7 +132,7 @@ export async function addBookToHardcover(
         refresh();
         return { ok: true, ...result };
     } catch (error) {
-        return { ok: false, error: message(error) };
+        return { ok: false, error: friendlyError(error) };
     }
 }
 

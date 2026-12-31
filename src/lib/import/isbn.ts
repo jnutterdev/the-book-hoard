@@ -40,3 +40,20 @@ export function parseBookId(value: string): BookIds {
     if (/^B0[A-Z0-9]{8}$/.test(cleaned)) return { isbn13: null, isbn10: null, asin: cleaned };
     return { isbn13: null, isbn10: null, asin: null };
 }
+
+/** Checks the last digit, which catches most typos. */
+export function isValidIsbn(isbn: string): boolean {
+    return isbn.length === 13
+        ? isbn[12] === isbn13CheckDigit(isbn.slice(0, 12))
+        : isbn[9] === isbn10CheckDigit(isbn.slice(0, 9));
+}
+
+export type SearchTerm = { kind: "isbn"; ids: BookIds } | { kind: "bad_isbn" } | { kind: "text" };
+
+/** Whether something typed in a search box is an ISBN, a mistyped one, or a title. */
+export function readSearchTerm(value: string): SearchTerm {
+    const ids = parseBookId(value);
+    if (!ids.isbn13 && !ids.isbn10) return { kind: "text" };
+    const typed = value.replace(/[\s-]/g, "").toUpperCase();
+    return isValidIsbn(typed) ? { kind: "isbn", ids } : { kind: "bad_isbn" };
+}

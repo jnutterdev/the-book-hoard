@@ -8,6 +8,7 @@ A personal library app that runs on your own computer and stays in sync with [Ha
 - Change status, rating, owned, and lists here, and send the changes to Hardcover
 - Write reviews and private notes here, and approve them before they're sent
 - Make your own lists, and drag ranked ones into order
+- Add a book by ISBN or title, or type it in yourself
 - Import a StoryGraph export
 - Keep books Hardcover doesn't have, or hide ones you don't want to see
 
