@@ -202,17 +202,69 @@ From another computer with this repo and SSH access to the server:
 scripts/update-server.sh SERVER
 ```
 
-Or on the server, from `~/the-book-hoard`, run `scripts/update-server.sh`. Either way, it asks for your `sudo` password, then pulls `main`, installs packages, builds, stops the app, copies the library, migrates, and starts the app again. It finishes once the app answers.
+Or on the server, from `~/the-book-hoard`, run `scripts/update-server.sh`. Either way, it asks for your `sudo` password, then pulls `main`, installs packages, builds, stops the app, copies the library, migrates, and starts the app again. It finishes once the app answers. If the server has [more than one hoard](#add-a-hoard-for-someone-else), it updates them all together.
 
 - **Nothing new?** It stops there. Add `--force` to rebuild and restart anyway.
-- **Build or migration fails?** It puts the previous build back and keeps the app running on it.
-- **App doesn't start?** It shows the log and where the copy of your library is. The last 5 copies are kept in `before-updates/`, next to the library.
+- **Build or migration fails?** It puts the previous build and every library back how they were, and keeps the app running.
+- **App doesn't start?** It shows the log and where the copy of your library is. The last 5 copies are kept in `before-updates/`, next to each library.
 
 Backups are saved on the server, so copy them to another computer now and then:
 
 ```bash
 scp -r YOU@SERVER:.local/share/the-book-hoard/backups ~/book-hoard-backups
 ```
+
+### Add a hoard for someone else
+
+Someone else in your home can have their own hoard on the same server, with their own library, Hardcover account, and address. Nothing is shared between them. Anyone who can sign in to the server itself can still open both libraries' files.
+
+These steps use `sam` as the name and 3002 as the port. Check that nothing else uses the port. This should print nothing:
+
+```bash
+ss -ltnH 'sport = :3002'
+```
+
+**First, open your own hoard and sync it once.** That ties your library to your Hardcover account, so a mixed-up key can't touch it.
+
+1. Make a place for their Hardcover key, then add it. **Don't skip the key**, because a new config can pick up one that's already in `dev`:
+
+    ```bash
+    doppler configs create dev_sam --environment dev
+    ```
+
+    ```bash
+    doppler secrets set HARDCOVER_API_KEY --config dev_sam
+    ```
+
+2. In `~/the-book-hoard`, create their empty library:
+
+    ```bash
+    BOOK_HOARD_DATA_DIR=~/.local/share/the-book-hoard-sam pnpm db:migrate
+    ```
+
+3. Copy your service file:
+
+    ```bash
+    sudo cp /etc/systemd/system/book-hoard.service /etc/systemd/system/book-hoard-sam.service
+    ```
+
+    The name has to start with `book-hoard-`, so updates can find it. In the copy, change the description, the Doppler config, and the port, and add the data folder:
+
+    ```ini
+    Description=The Book Hoard (Sam)
+    Environment=BOOK_HOARD_DATA_DIR=/home/YOU/.local/share/the-book-hoard-sam
+    ExecStart=/usr/bin/doppler run --config dev_sam -- /PATH/TO/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3002
+    ```
+
+4. Start it:
+
+    ```bash
+    sudo systemctl daemon-reload && sudo systemctl enable --now book-hoard-sam
+    ```
+
+5. Follow [Add the login and the address](#add-the-login-and-the-address) again with their address, port 3002, and an Access application that allows only their email.
+
+Their first sync starts when they open it. Nothing goes to Hardcover until they press **Start sending to Hardcover**.
 
 ## Your data
 
