@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { autoSync, syncNow, type SyncResult } from "@/app/actions/sync";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { PRIMARY } from "@/components/ui/styles";
+import { counted } from "@/lib/counted";
 
 interface Props {
     /** A sync was already running when the page rendered (for example, started in another tab). */
@@ -21,9 +22,9 @@ export type WouldRemove = NonNullable<Extract<SyncResult, { state: "error" }>["w
 
 function describeRemovals(wouldRemove: WouldRemove): string {
     const parts = [
-        wouldRemove.books > 0 ? `${wouldRemove.books} books` : null,
-        wouldRemove.lists > 0 ? `${wouldRemove.lists} lists` : null,
-        wouldRemove.listItems > 0 ? `${wouldRemove.listItems} list entries` : null,
+        wouldRemove.books > 0 ? counted(wouldRemove.books, "book") : null,
+        wouldRemove.lists > 0 ? counted(wouldRemove.lists, "list") : null,
+        wouldRemove.listItems > 0 ? `${wouldRemove.listItems} list ${wouldRemove.listItems === 1 ? "entry" : "entries"}` : null,
     ].filter((part): part is string => part !== null);
     return parts.join(", ");
 }
